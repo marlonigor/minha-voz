@@ -94,7 +94,14 @@ Roda a suite completa de testes unitarios e de integracao headless com Robolectr
 ./bin/test
 ```
 
-### 4.4. Gerar Artefatos de Distribuicao
+### 4.4. Portao de Qualidade Completo
+Executa a mesma verificacao do CI: limite de 500 linhas por arquivo Kotlin, varredura de segredos com gitleaks, detekt, testes, lint, piso de cobertura (Kover) e build debug:
+```bash
+./bin/check
+```
+No Windows, use `bin\check.bat`. O gitleaks precisa estar no `PATH`. Violacoes antigas do detekt ficam registradas em `app/detekt-baseline.xml`; codigo novo ou alterado precisa respeitar os limites de `config/detekt/detekt.yml`.
+
+### 4.5. Gerar Artefatos de Distribuicao
 Compila o APK otimizado e o pacote App Bundle de producao:
 ```bash
 ./bin/deploy

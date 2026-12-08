@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Portao unico de qualidade: o CI e os hooks usam este mesmo comando e bloqueiam pelo codigo de saida.
+# Uso: ./bin/check
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${ROOT_DIR}"
+
+MAX_FILE_LINES=500
+
+echo "Checking Kotlin file length (max ${MAX_FILE_LINES} lines)..."
+# O detekt nao tem regra de tamanho por arquivo, por isso a contagem fica aqui.
+oversized="$(find app/src -name '*.kt' -type f -exec awk -v max="${MAX_FILE_LINES}" \
+    'END { if (NR > max) print FILENAME ": " NR " lines" }' {} \;)"
+if [ -n "${oversized}" ]; then
+    echo "Error: files above ${MAX_FILE_LINES} lines:" >&2
+    echo "${oversized}" >&2
+    exit 1
+fi
+
+echo "Scanning git history for secrets..."
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "Error: gitleaks not found in PATH. Install it (https://github.com/gitleaks/gitleaks) and retry." >&2
+    exit 1
+fi
+gitleaks git --no-banner --redact .
+
+echo "Running detekt, unit tests, lint, coverage floor and debug build..."
+./gradlew detekt test lintDebug koverVerifyDebug assembleDebug --stacktrace
+
+echo "All checks passed successfully."

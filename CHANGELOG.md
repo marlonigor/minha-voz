@@ -8,6 +8,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ## [Unreleased]
 
 ### Adicionado
+- Portao de qualidade `bin/check` usado pelo CI: detekt 1.23.8 com baseline, piso de cobertura de 66% com Kover 0.9.11, limite de 500 linhas por arquivo e varredura de segredos com gitleaks 8.30.1.
 - Importacao de voz da familia nos oito cartoes pelo modo cuidador, com seletor Android, previa e confirmacao.
 - Validacao de audio MP3, M4A/AAC e OGG de ate 15 segundos e 5 MB, com copias privadas excluidas do backup automatico.
 - Troca da gravacao e retorno a voz sintetica; editar a frase invalida a gravacao anterior sem alterar o esquema Room.
