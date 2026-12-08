@@ -74,11 +74,11 @@ O app MinhaVoz é um comunicador visual e sonoro para Android que funciona sem i
 | RF-01 | Tela inicial | Grade de 2 colunas por 3 linhas com 6 cartões, e barra fixa SIM e NÃO abaixo. Sem rolagem. Altura mínima de 96 dp por cartão, meta de 140 dp. As posições não mudam por uso, sessão ou reinício. Em paisagem, a grade passa para 3 colunas por 2 linhas, com a ordem e a barra visíveis sem rolagem. |
 | RF-02 | Ativação | Cartões normais ativam ao soltar o dedo dentro do cartão. Se o dedo sair do cartão antes de soltar, nada acontece. Cartões urgentes exigem toque longo de 800 ms, ajustável de 500 a 1500 ms, com anel de progresso e vibração curta ao completar. |
 | RF-03 | Tela cheia | Cor do cartão, pictograma e rótulo em 72 sp ou mais. Dois botões na base, REPETIR e FECHAR, com altura mínima de 96 dp. Toque fora dos botões não faz nada. Cartões normais fecham sozinhos após 60 s. Cartões urgentes ficam abertos até FECHAR, com limite de 5 minutos. A tela do aparelho permanece acesa enquanto a tela cheia estiver aberta. |
-| RF-04 | Voz | Reprodução da frase gravada por um familiar, um arquivo por cartão. Se o arquivo faltar, o app usa o TTS do Android em português do Brasil. |
+| RF-04 | Voz | Reproducao da frase gravada por um familiar, um arquivo por cartao. O cuidador importa um arquivo local MP3, M4A/AAC ou OGG de ate 15 segundos e 5 MB, ouve a previa e confirma. A copia fica no armazenamento privado, sem backup automatico. Se o arquivo faltar ou falhar, o app usa o TTS pt-BR offline. Trocar ou cancelar uma previa nao modifica a voz salva antes da confirmacao. |
 | RF-05 | Urgência | Sequência de alerta sonoro curto e voz, no canal de alarme. A sequência repete a cada 20 s, até 3 emissões no total. FECHAR cancela as repetições. Antes de tocar, o app eleva o volume de alarme ao mínimo configurado (padrão de 80%) e restaura o valor anterior ao fim. |
 | RF-06 | Bloqueio de repetição | Após uma ativação, os cartões da grade ignoram toques por 1,5 s. REPETIR e FECHAR respondem sempre. |
 | RF-07 | Retorno tátil | Vibração curta ao ativar qualquer cartão. |
-| RF-08 | Modo cuidador | Acesso por toque longo de 3 s no canto superior esquerdo. Itens: teste de som de cada cartão, duração do toque longo, volume mínimo do alarme, estado dos recursos de voz e créditos. Nenhum item edita cartões nesta versão. |
+| RF-08 | Modo cuidador | Acesso por toque longo de 3 s no canto superior esquerdo. Permite testar o som, editar a frase e importar, trocar ou remover a voz dos oito cartoes existentes. Editar a frase invalida a gravacao anterior; salvar o mesmo texto a preserva. Exibe diagnostico, parametros operacionais e creditos. Cadastro de novos cartoes permanece fora deste escopo. |
 | RF-09 | Verificação ao abrir | O app confere os arquivos de voz e o TTS em português do Brasil. Se algo faltar, mostra um ícone de aviso pequeno na tela inicial e detalha o problema no modo cuidador. O paciente não recebe mensagem técnica. |
 
 ---
@@ -116,7 +116,7 @@ Branco sobre laranja ou amarelo reprova no contraste, por isso esses dois usam t
 
 ## 7. Conteúdo de áudio
 
-* **Vozes:** um familiar de voz conhecida pelo paciente grava as frases do catálogo, a mesma pessoa em todos os cartões. Gravação em ambiente silencioso, um arquivo por cartão, formato `.ogg` mono, volume normalizado entre os arquivos.
+* **Vozes:** um familiar de voz conhecida pelo paciente grava as frases do catalogo, preferencialmente a mesma pessoa em todos os cartoes. Gravacao em ambiente silencioso, um arquivo por cartao. A importacao aceita MP3, M4A/AAC e OGG reproduziveis de ate 15 segundos e 5 MB (5.000.000 bytes), sem conversao automatica ou normalizacao de volume. O cuidador ouve e confirma cada previa, guardando os arquivos originais para reinstalacao.
 * **Alerta urgente:** arquivo `alerta_urgente.ogg` de até 1,5 s, com três pulsos curtos na faixa de 2 a 4 kHz. O padrão precisa ser diferente de toques e notificações comuns do aparelho. A validação acontece nos testes TC-14 e TC-15.
 * **Reserva:** o TTS do Android cobre cartões sem arquivo de voz.
 

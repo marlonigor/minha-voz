@@ -7,7 +7,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Unreleased]
 
+### Adicionado
+- Importacao de voz da familia nos oito cartoes pelo modo cuidador, com seletor Android, previa e confirmacao.
+- Validacao de audio MP3, M4A/AAC e OGG de ate 15 segundos e 5 MB, com copias privadas excluidas do backup automatico.
+- Troca da gravacao e retorno a voz sintetica; editar a frase invalida a gravacao anterior sem alterar o esquema Room.
+
 ### Corrigido
+- Preservacao da fala mais recente enquanto o TTS inicializa, com cancelamento ao fechar e diagnostico de falha.
+- Selecao de voz pt-BR offline e limites de espera de 10 segundos para inicializacao e 30 segundos para conclusao da fala.
+- Alerta urgente local com tres pulsos antes de cada frase; volume de alarme restaurado somente ao terminar a ultima emissao.
+- Atualizacao do diagnostico de voz e volume de midia sem reiniciar o aplicativo.
 - Disponibilidade do esquema Room nos assets da variante release para os testes com Robolectric.
 - Registro do host Compose somente no ambiente de testes, permitindo executar os testes de UI em release sem adicionar uma Activity de teste ao aplicativo de producao.
 

@@ -12,8 +12,8 @@ Apos um AVC, a afasia expressiva compromete a capacidade de articular fala e esc
 ### A Resposta do MinhaVoz
 O MinhaVoz transforma o celular ou tablet Android em um comunicador direto e deterministico:
 * **Grade Fixa de Alta Visibilidade:** Seis cartoes prioritarios em grade 2x3 invariante e barra inferior fixa com SIM e NAO, preservando a memoria motora do usuario.
-* **Voz Imediata e Garantida:** Sintese de fala nativa em portugues do Brasil (TTS) e suporte a arquivos sonoros locais, comunicando a necessidade em voz alta para qualquer comodo da casa.
-* **Seguranca em Urgencias:** Chamados criticos (Banheiro, Dor, Ajuda) exigem toque consciente de 800 ms com retorno tátil, elevam o volume do canal de alarme e permanecem em alerta ate atendimento manual.
+* **Voz em Portugues:** Sintese de fala nativa com voz pt-BR offline instalada e suporte a arquivos sonoros locais. O pedido aguarda a preparacao da voz; falhas e volume mudo aparecem no modo cuidador. O alcance sonoro precisa ser testado no aparelho e na casa.
+* **Chamados Urgentes:** Banheiro, Dor e Ajuda usam toque longo com retorno tatil. Cada chamado toca um alerta antes da frase e repete ate tres emissoes, com intervalo de 20 segundos. A tela permanece aberta ate fechamento manual; o volume de alarme retorna ao anterior depois da ultima frase ou ao cancelar. A duracao exata de 800 ms ainda precisa de ajuste na ativacao.
 * **100% Offline e Privado:** Sem coleta de telemetria, sem necessidade de conexao com a internet e sem risco de vazamento de dados clinicos.
 
 ---
@@ -60,6 +60,18 @@ Para garantir que o comunicador opere com maxima confiabilidade:
 * **Volume de Alarme:** Defina o volume inicial de alarme para ao menos 80%. O aplicativo ajusta automaticamente esse volume em cartoes de emergencia e restaura o estado anterior ao fechar.
 
 ---
+
+### 3.3. Usar a Voz da Familia
+1. Grave a frase do cartao em um gravador do celular e guarde o arquivo original.
+2. No MinhaVoz, segure o canto superior esquerdo por 3 segundos para abrir o modo cuidador.
+3. No cartao desejado, toque **Voz da familia** e depois **Escolher audio**.
+4. Escolha um arquivo local MP3, M4A/AAC ou OGG de ate 15 segundos e 5 MB.
+5. Toque **Ouvir previa** e aguarde terminar. Confira se a gravacao corresponde a frase exibida.
+6. Toque **Usar neste cartao**. A mensagem confirma que a voz foi salva.
+
+Para trocar, repita o processo. Cancelar ou escolher um arquivo invalido preserva a voz salva. **Usar voz sintetica** remove a associacao da gravacao; editar a frase tambem faz o cartao voltar ao TTS ate uma nova importacao.
+
+A copia fica no armazenamento privado do app e nao entra no backup automatico. Apagar o arquivo original depois de importar nao interrompe a voz, mas desinstalar o app apaga a copia. Guarde os originais para reinstalacao ou troca de aparelho. Sem gravacao utilizavel, o app tenta a voz pt-BR offline instalada no Android.
 
 ## 4. Ambiente de Desenvolvimento e Scripts Operacionais
 
