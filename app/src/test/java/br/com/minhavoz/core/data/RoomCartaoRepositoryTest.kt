@@ -3,6 +3,10 @@ package br.com.minhavoz.core.data
 import br.com.minhavoz.core.data.local.FakeCartaoDao
 import br.com.minhavoz.core.model.Cartao
 import br.com.minhavoz.core.model.NivelUrgencia
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -45,15 +49,22 @@ class RoomCartaoRepositoryTest {
         ]
     """.trimIndent()
 
+    private fun TestScope.criarRepositorio(dataSource: JsonDataSource): RoomCartaoRepository =
+        RoomCartaoRepository(
+            cartaoDao = fakeDao,
+            jsonDataSource = dataSource,
+            ioDispatcher = StandardTestDispatcher(testScheduler)
+        )
+
     @Before
     fun configurar() {
         fakeDao = FakeCartaoDao()
     }
 
     @Test
-    fun devePopularDadosIniciaisDoJsonQuandoDaoVazio() {
+    fun devePopularDadosIniciaisDoJsonQuandoDaoVazio() = runTest {
         val dataSource = JsonDataSource { jsonExemplo }
-        val repository = RoomCartaoRepository(fakeDao, dataSource)
+        val repository = criarRepositorio(dataSource)
 
         val todos = repository.obterTodos()
 
@@ -63,7 +74,7 @@ class RoomCartaoRepositoryTest {
     }
 
     @Test
-    fun deveRepovoarApenasIdsAusentesSemSobrescreverFrasesEditadas() {
+    fun deveRepovoarApenasIdsAusentesSemSobrescreverFrasesEditadas() = runTest {
         val cartaoAguaEditado = Cartao(
             id = "agua",
             rotulo = "ÁGUA",
@@ -79,7 +90,7 @@ class RoomCartaoRepositoryTest {
         fakeDao.inserir(br.com.minhavoz.core.data.local.CartaoEntity.fromDomain(cartaoAguaEditado, personalizado = true))
 
         val dataSource = JsonDataSource { jsonExemplo }
-        val repository = RoomCartaoRepository(fakeDao, dataSource)
+        val repository = criarRepositorio(dataSource)
 
         val todos = repository.obterTodos()
         assertEquals(2, todos.size)
@@ -94,9 +105,9 @@ class RoomCartaoRepositoryTest {
     }
 
     @Test
-    fun deveAtualizarFraseComSucesso() {
+    fun deveAtualizarFraseComSucesso() = runTest {
         val dataSource = JsonDataSource { jsonExemplo }
-        val repository = RoomCartaoRepository(fakeDao, dataSource)
+        val repository = criarRepositorio(dataSource)
 
         val sucesso = repository.atualizarFrase("agua", "Quero água bem gelada")
         val atualizado = repository.obterPorId("agua")
@@ -107,9 +118,9 @@ class RoomCartaoRepositoryTest {
     }
 
     @Test
-    fun deveRetornarFalsoAoAtualizarFraseComIdInexistenteOuVazio() {
+    fun deveRetornarFalsoAoAtualizarFraseComIdInexistenteOuVazio() = runTest {
         val dataSource = JsonDataSource { jsonExemplo }
-        val repository = RoomCartaoRepository(fakeDao, dataSource)
+        val repository = criarRepositorio(dataSource)
 
         assertFalse(repository.atualizarFrase("", "Nova frase"))
         assertFalse(repository.atualizarFrase("inexistente", "Nova frase"))
@@ -117,9 +128,9 @@ class RoomCartaoRepositoryTest {
     }
 
     @Test
-    fun deveSalvarERemoverCartaoPersonalizado() {
+    fun deveSalvarERemoverCartaoPersonalizado() = runTest {
         val dataSource = JsonDataSource { jsonExemplo }
-        val repository = RoomCartaoRepository(fakeDao, dataSource)
+        val repository = criarRepositorio(dataSource)
 
         val novoCartao = Cartao(
             id = "frio",
@@ -141,5 +152,48 @@ class RoomCartaoRepositoryTest {
         val removido = repository.remover("frio")
         assertTrue(removido)
         assertEquals(2, repository.obterTodos().size)
+    }
+
+    @Test
+    fun construtorNaoDeveAcessarDaoNemJson() = runTest {
+        var leiturasJson = 0
+        val dataSource = JsonDataSource {
+            leiturasJson++
+            jsonExemplo
+        }
+
+        criarRepositorio(dataSource)
+
+        assertEquals(0, leiturasJson)
+        assertEquals(0, fakeDao.contar())
+    }
+
+    @Test
+    fun devePovoarApenasUmaVezEmVariasLeituras() = runTest {
+        var leiturasJson = 0
+        val dataSource = JsonDataSource {
+            leiturasJson++
+            jsonExemplo
+        }
+        val repository = criarRepositorio(dataSource)
+
+        repository.obterTodos()
+        repository.obterGrade()
+        repository.observarTodos().first()
+
+        assertEquals(1, leiturasJson)
+    }
+
+    @Test
+    fun observarTodosDeveReemitirAposAtualizarFrase() = runTest {
+        val repository = criarRepositorio(JsonDataSource { jsonExemplo })
+
+        val inicial = repository.observarTodos().first()
+        assertEquals("Eu quero água, por favor.", inicial.first { it.id == "agua" }.frase)
+
+        repository.atualizarFrase("agua", "Água gelada")
+
+        val atualizado = repository.observarTodos().first()
+        assertEquals("Água gelada", atualizado.first { it.id == "agua" }.frase)
     }
 }
