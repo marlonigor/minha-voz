@@ -1,6 +1,8 @@
 package br.com.minhavoz.core.data
 
 import br.com.minhavoz.core.model.Cartao
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -11,7 +13,7 @@ import kotlinx.serialization.json.Json
  * Exemplo de uso:
  * ```kotlin
  * val repository = JsonCartaoRepository(dataSource)
- * val cartoes = repository.obterTodos()
+ * val cartoes = repository.obterTodos() // dentro de uma coroutine
  * ```
  */
 class JsonCartaoRepository(
@@ -24,13 +26,15 @@ class JsonCartaoRepository(
 
     private val cartoesEmMemoria: List<Cartao> by lazy { carregarEValidarCartoes() }
 
-    override fun obterTodos(): List<Cartao> = cartoesEmMemoria
+    override fun observarTodos(): Flow<List<Cartao>> = flow { emit(cartoesEmMemoria) }
 
-    override fun obterGrade(): List<Cartao> = cartoesEmMemoria.filter { !it.barraFixa }
+    override suspend fun obterTodos(): List<Cartao> = cartoesEmMemoria
 
-    override fun obterBarraFixa(): List<Cartao> = cartoesEmMemoria.filter { it.barraFixa }
+    override suspend fun obterGrade(): List<Cartao> = cartoesEmMemoria.filter { !it.barraFixa }
 
-    override fun obterPorId(id: String): Cartao? {
+    override suspend fun obterBarraFixa(): List<Cartao> = cartoesEmMemoria.filter { it.barraFixa }
+
+    override suspend fun obterPorId(id: String): Cartao? {
         if (id.isBlank()) return null
         return cartoesEmMemoria.firstOrNull { it.id == id }
     }

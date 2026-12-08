@@ -1,9 +1,15 @@
 package br.com.minhavoz.core.data.local
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
 /**
  * Implementacao em memoria de [CartaoDao] para testes unitarios isolados e deterministicos.
  *
  * Evita I/O real e emuladores nos testes unitarios da camada de dados.
+ * [observarTodos] reemite a cada escrita, como o Room faz com Flow.
  *
  * Exemplo de uso:
  * ```kotlin
@@ -13,48 +19,51 @@ package br.com.minhavoz.core.data.local
  */
 class FakeCartaoDao : CartaoDao {
 
-    private val tabela: MutableMap<String, CartaoEntity> = mutableMapOf()
+    private val tabela: MutableStateFlow<Map<String, CartaoEntity>> = MutableStateFlow(emptyMap())
 
-    override fun obterTodos(): List<CartaoEntity> {
-        return tabela.values.sortedBy { it.posicao }
+    override fun observarTodos(): Flow<List<CartaoEntity>> {
+        return tabela.map { linhas -> linhas.values.sortedBy { it.posicao } }
     }
 
-    override fun obterGrade(): List<CartaoEntity> {
-        return tabela.values.filter { !it.barraFixa }.sortedBy { it.posicao }
+    override suspend fun obterTodos(): List<CartaoEntity> {
+        return tabela.value.values.sortedBy { it.posicao }
     }
 
-    override fun obterBarraFixa(): List<CartaoEntity> {
-        return tabela.values.filter { it.barraFixa }.sortedBy { it.posicao }
+    override suspend fun obterGrade(): List<CartaoEntity> {
+        return tabela.value.values.filter { !it.barraFixa }.sortedBy { it.posicao }
     }
 
-    override fun obterPorId(id: String): CartaoEntity? {
-        return tabela[id]
+    override suspend fun obterBarraFixa(): List<CartaoEntity> {
+        return tabela.value.values.filter { it.barraFixa }.sortedBy { it.posicao }
     }
 
-    override fun inserir(cartao: CartaoEntity) {
-        tabela[cartao.id] = cartao
+    override suspend fun obterPorId(id: String): CartaoEntity? {
+        return tabela.value[id]
     }
 
-    override fun inserirLoteInicial(cartoes: List<CartaoEntity>) {
-        cartoes.forEach { cartao ->
-            if (!tabela.containsKey(cartao.id)) {
-                tabela[cartao.id] = cartao
-            }
+    override suspend fun inserir(cartao: CartaoEntity) {
+        tabela.update { it + (cartao.id to cartao) }
+    }
+
+    override suspend fun inserirLoteInicial(cartoes: List<CartaoEntity>) {
+        tabela.update { atual ->
+            atual + cartoes.filter { it.id !in atual }.associateBy { it.id }
         }
     }
 
-    override fun atualizarFrase(id: String, novaFrase: String): Int {
-        val existente = tabela[id] ?: return 0
-        tabela[id] = existente.copy(frase = novaFrase)
+    override suspend fun atualizarFrase(id: String, novaFrase: String): Int {
+        val existente = tabela.value[id] ?: return 0
+        tabela.update { it + (id to existente.copy(frase = novaFrase)) }
         return 1
     }
 
-    override fun remover(id: String): Int {
-        val removido = tabela.remove(id)
-        return if (removido != null) 1 else 0
+    override suspend fun remover(id: String): Int {
+        if (id !in tabela.value) return 0
+        tabela.update { it - id }
+        return 1
     }
 
-    override fun contar(): Int {
-        return tabela.size
+    override suspend fun contar(): Int {
+        return tabela.value.size
     }
 }

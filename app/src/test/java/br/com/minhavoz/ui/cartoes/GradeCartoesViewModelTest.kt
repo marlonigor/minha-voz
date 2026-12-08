@@ -86,6 +86,7 @@ class GradeCartoesViewModelTest {
     @Test
     fun deveCarregarCartoesAoInicializar() {
         val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+        testDispatcher.scheduler.runCurrent()
         val estado = viewModel.uiState.value
 
         assertEquals(2, estado.cartoesGrade.size)
@@ -227,6 +228,7 @@ class GradeCartoesViewModelTest {
     fun deveTratarErroDeCarregamento() {
         repository.deveLancarErro = true
         val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+        testDispatcher.scheduler.runCurrent()
 
         val estado = viewModel.uiState.value
         assertTrue(estado.cartoesGrade.isEmpty())
@@ -242,6 +244,7 @@ class GradeCartoesViewModelTest {
             gerenciadorChamadoUrgente = fakeGerenciadorUrgente,
             verificadorRecursosVoz = fakeVerificador
         )
+        testDispatcher.scheduler.runCurrent()
 
         val estado = viewModel.uiState.value
         assertEquals(1, fakeVerificador.chamadasVerificar)
@@ -274,7 +277,9 @@ class GradeCartoesViewModelTest {
     @Test
     fun deveAtualizarFraseDoCartaoERecarregarListaComSucesso() {
         val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+        testDispatcher.scheduler.runCurrent()
         val sucesso = viewModel.atualizarFraseCartao("agua", "Agua bem gelada, por favor")
+        testDispatcher.scheduler.runCurrent()
 
         assertTrue(sucesso)
         val cartaoAtualizado = viewModel.uiState.value.cartoesGrade.find { it.id == "agua" }
@@ -284,11 +289,37 @@ class GradeCartoesViewModelTest {
     @Test
     fun deveRecusarAtualizacaoDeFraseEmBrancoOuIdInvalido() {
         val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+        testDispatcher.scheduler.runCurrent()
 
         assertFalse(viewModel.atualizarFraseCartao("", "Nova frase"))
         assertFalse(viewModel.atualizarFraseCartao("agua", "   "))
+        testDispatcher.scheduler.runCurrent()
 
         val cartaoOriginal = viewModel.uiState.value.cartoesGrade.find { it.id == "agua" }
         assertEquals("Eu quero água, por favor.", cartaoOriginal?.frase)
+    }
+
+    @Test
+    fun naoDeveTocarNoRepositorioAntesDaPrimeiraColeta() {
+        repository.deveLancarErro = true
+        val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+
+        // Construcao nao executa I/O: o erro so aparece quando a coroutine roda.
+        assertNull(viewModel.uiState.value.erro)
+        testDispatcher.scheduler.runCurrent()
+        assertNotNull(viewModel.uiState.value.erro)
+    }
+
+    @Test
+    fun deveAtualizarGradeQuandoRepositorioEmitirNovoCatalogo() {
+        val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, viewModel.uiState.value.cartoesGrade.size)
+
+        repository.definirCartoes(listOf(cartaoAgua, cartaoSim))
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(1, viewModel.uiState.value.cartoesGrade.size)
+        assertEquals("agua", viewModel.uiState.value.cartoesGrade.first().id)
     }
 }
