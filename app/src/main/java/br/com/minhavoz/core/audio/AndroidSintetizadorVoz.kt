@@ -1,13 +1,10 @@
 package br.com.minhavoz.core.audio
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioManager
-import android.os.Bundle
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import br.com.minhavoz.core.model.NivelUrgencia
-import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Implementacao nativa de [SintetizadorVoz] utilizando TextToSpeech do Android em pt-BR (ADR-003 item 2).
@@ -17,94 +14,94 @@ import java.util.Locale
  * val sintetizador = AndroidSintetizadorVoz(context, audioFocusController)
  * sintetizador.falar("Eu quero água, por favor.", NivelUrgencia.NORMAL)
  * ```
+ *
+ * Sintese pt-BR que preserva somente o pedido mais recente durante a inicializacao (RF-04).
+ * Exemplo: AndroidSintetizadorVoz(context).falar("Quero agua.", NivelUrgencia.NORMAL).
  */
-class AndroidSintetizadorVoz(
-    context: Context,
-    private val audioFocusController: AudioFocusController? = null
-) : SintetizadorVoz {
+class AndroidSintetizadorVoz(private val motor: SpeechEngine) : SintetizadorVoz {
+    private val estadoMutavel: MutableStateFlow<SpeechEngineState> =
+        MutableStateFlow(SpeechEngineState.INITIALIZING)
+    override val estado: StateFlow<SpeechEngineState> = estadoMutavel.asStateFlow()
+    private var pedidoPendente: SpeechRequest? = null
+    private var activeCompletion: () -> Unit = {}
+    private var identificadorAtivo: String? = null
+    private var sequencia: Long = 0L
+    private var motorPronto: Boolean = false
 
-    private var tts: TextToSpeech? = null
-    private var pronto: Boolean = false
+    /** Cria o adaptador nativo. Exemplo: AndroidSintetizadorVoz(context, controladorFoco). */
+    constructor(context: Context, audioFocusController: AudioFocusController? = null) :
+        this(AndroidSpeechEngine(context, audioFocusController))
 
     override val disponivel: Boolean
-        get() = pronto && tts != null
+        get() = estado.value == SpeechEngineState.READY
 
     init {
-        tts = TextToSpeech(context) { status ->
-            configurarMotorTts(status)
-        }
+        motor.initialize(::concluirInicializacao, ::concluirFala)
     }
 
-    override fun falar(texto: String, urgencia: NivelUrgencia) {
-        val motor: TextToSpeech = tts ?: return
-        if (!pronto) {
+    @Synchronized
+    override fun falar(texto: String, urgencia: NivelUrgencia, onComplete: () -> Unit): Unit {
+        if (texto.isBlank() || estado.value == SpeechEngineState.RELEASED) return
+        if (estado.value == SpeechEngineState.INITIALIZING) {
+            pedidoPendente = SpeechRequest(texto, urgencia, onComplete)
             return
         }
-
-        val attributes: AudioAttributes = criarAtributosAudio(urgencia)
-        motor.setAudioAttributes(attributes)
-        audioFocusController?.solicitarFoco(attributes)
-
-        val params: Bundle = criarParametrosBundle(urgencia)
-        val utteranceId = "minha_voz_${System.currentTimeMillis()}"
-        motor.speak(texto, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (!motorPronto) {
+            onComplete()
+            return
+        }
+        speakReadyRequest(texto, urgencia, onComplete)
     }
 
-    override fun parar() {
-        tts?.stop()
-        audioFocusController?.abandonarFoco()
+    private fun speakReadyRequest(text: String, urgency: NivelUrgencia, completion: () -> Unit): Unit {
+        val identificador: String = "minhavoz_${++sequencia}"
+        identificadorAtivo = identificador
+        activeCompletion = completion
+        estadoMutavel.value = SpeechEngineState.READY
+        val accepted: Boolean = runCatching { motor.speak(text, urgency, identificador) }.getOrDefault(false)
+        if (!accepted) concluirFala(identificador, false)
     }
 
-    override fun liberar() {
+    @Synchronized
+    override fun parar(): Unit {
+        pedidoPendente = null
+        identificadorAtivo = null
+        activeCompletion = {}
+        motor.stop()
+    }
+
+    @Synchronized
+    override fun liberar(): Unit {
         parar()
-        tts?.shutdown()
-        tts = null
-        pronto = false
+        motorPronto = false
+        estadoMutavel.value = SpeechEngineState.RELEASED
+        motor.release()
     }
 
-    private fun configurarMotorTts(status: Int) {
-        if (status != TextToSpeech.SUCCESS) {
-            pronto = false
-            return
-        }
-        val idiomaResultado: Int = tts?.setLanguage(Locale("pt", "BR")) ?: TextToSpeech.LANG_NOT_SUPPORTED
-        pronto = idiomaResultado != TextToSpeech.LANG_MISSING_DATA && idiomaResultado != TextToSpeech.LANG_NOT_SUPPORTED
-        registrarUtteranceListener()
+    @Synchronized
+    private fun concluirInicializacao(sucesso: Boolean): Unit {
+        if (estado.value != SpeechEngineState.INITIALIZING) return
+        motorPronto = sucesso
+        estadoMutavel.value = if (sucesso) SpeechEngineState.READY else SpeechEngineState.UNAVAILABLE
+        val pedido: SpeechRequest? = pedidoPendente
+        pedidoPendente = null
+        if (pedido == null) return
+        if (sucesso) falar(pedido.text, pedido.urgency, pedido.onComplete) else pedido.onComplete()
     }
 
-    private fun registrarUtteranceListener() {
-        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {}
-            override fun onDone(utteranceId: String?) {
-                audioFocusController?.abandonarFoco()
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                audioFocusController?.abandonarFoco()
-            }
-        })
-    }
-
-    private fun criarAtributosAudio(urgencia: NivelUrgencia): AudioAttributes {
-        val usage: Int = if (urgencia == NivelUrgencia.URGENTE) {
-            AudioAttributes.USAGE_ALARM
-        } else {
-            AudioAttributes.USAGE_MEDIA
-        }
-        return AudioAttributes.Builder()
-            .setUsage(usage)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-    }
-
-    private fun criarParametrosBundle(urgencia: NivelUrgencia): Bundle {
-        val streamType: Int = if (urgencia == NivelUrgencia.URGENTE) {
-            AudioManager.STREAM_ALARM
-        } else {
-            AudioManager.STREAM_MUSIC
-        }
-        return Bundle().apply {
-            putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, streamType)
-        }
+    @Synchronized
+    private fun concluirFala(identificador: String, sucesso: Boolean): Unit {
+        if (identificador != identificadorAtivo) return
+        identificadorAtivo = null
+        if (!sucesso) estadoMutavel.value = SpeechEngineState.FAILED
+        val completion: () -> Unit = activeCompletion
+        activeCompletion = {}
+        completion()
     }
 }
+
+private data class SpeechRequest(
+    val text: String,
+    val urgency: NivelUrgencia,
+    val onComplete: () -> Unit
+)
