@@ -62,6 +62,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume(): Unit {
+        super.onResume()
+        viewModel.refreshSpeechDiagnostics()
+    }
+
     private fun criarAudioPlayer(
         audioFocusController: AudioFocusController,
         sintetizador: AndroidSintetizadorVoz

@@ -41,6 +41,21 @@ class GradeCartoesViewModel(
 
     init {
         carregarCartoes()
+        observeSpeechDiagnostics()
+    }
+
+    /** Renova a verificacao ao voltar das configuracoes. Exemplo: chamar no onResume da Activity. */
+    fun refreshSpeechDiagnostics(): Unit {
+        val estado: GradeCartoesUiState = _uiState.value
+        val relatorio = verificadorRecursosVoz?.verificar(estado.cartoesGrade + estado.cartoesBarraFixa)
+        _uiState.update { it.copy(relatorioIntegridadeVoz = relatorio) }
+    }
+
+    private fun observeSpeechDiagnostics(): Unit {
+        val verificador = verificadorRecursosVoz ?: return
+        viewModelScope.launch {
+            verificador.updates.collect { refreshSpeechDiagnostics() }
+        }
     }
 
     /**
@@ -71,6 +86,7 @@ class GradeCartoesViewModel(
      */
     fun abrirModoCuidador() {
         fecharDetalhe()
+        refreshSpeechDiagnostics()
         _uiState.update { estado ->
             estado.copy(modoCuidadorAberto = true)
         }
@@ -91,6 +107,7 @@ class GradeCartoesViewModel(
      */
     fun testarSomCartao(cartao: Cartao) {
         audioPlayer.reproduzir(cartao)
+        refreshSpeechDiagnostics()
     }
 
     /**

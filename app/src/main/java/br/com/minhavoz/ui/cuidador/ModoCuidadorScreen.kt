@@ -131,11 +131,7 @@ private fun TituloSecao(titulo: String) {
 @Composable
 private fun PainelResumoDiagnostico(relatorio: RelatorioIntegridadeVoz?) {
     val corBorda = if (relatorio?.possuiPendenciaCritica == true) Color(0xFFFFA000) else Color(0xFF43A047)
-    val statusTexto = if (relatorio?.possuiPendenciaCritica == true) {
-        "ATENCAO: Existem recursos de audio pendentes (RF-09)."
-    } else {
-        "SISTEMA OPERACIONAL: Recursos sonoros prontos para uso."
-    }
+    val statusTexto: String = diagnosticSummary(relatorio)
 
     Box(
         modifier = Modifier
@@ -146,10 +142,12 @@ private fun PainelResumoDiagnostico(relatorio: RelatorioIntegridadeVoz?) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(text = statusTexto, color = corBorda, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            val alerta = if (relatorio?.alertaUrgentePresente == true) "Presente" else "Ausente (usando TTS)"
-            val tts = if (relatorio?.ttsDisponivel == true) "Ativo (pt-BR)" else "Indisponivel"
+            val alerta = if (relatorio?.alertaUrgentePresente == true) "Presente" else "Ausente"
+            val tts: String = speechStatusMessage(relatorio?.speechState)
             Text(text = "Alerta urgente: $alerta", color = Color.White, fontSize = 13.sp)
             Text(text = "Sintetizador TTS: $tts", color = Color.White, fontSize = 13.sp)
+            val volume: String = mediaVolumeMessage(relatorio?.mediaMuted)
+            Text(text = volume, color = Color.White, fontSize = 13.sp)
         }
     }
 }
