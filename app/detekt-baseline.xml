@@ -1,0 +1,69 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:LocalControladorFeedbackTatil.kt$&lt;no name provided&gt;${}</ID>
+    <ID>LongMethod:AreaAcessoCuidador.kt$@Composable fun AreaAcessoCuidador( temAvisoTecnico: Boolean, onAtivar: () -&gt; Unit, modifier: Modifier = Modifier, duracaoToqueLongoMs: Long = 3000L )</ID>
+    <ID>LongMethod:CartaoDetalheTelaCheia.kt$@Composable fun CartaoDetalheTelaCheia( cartao: Cartao, onRepetir: () -&gt; Unit, onFechar: () -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:CartaoDetalheTelaCheia.kt$@Composable private fun BotaoAcao( texto: String, iconeRes: Int, onClick: () -&gt; Unit, corFundo: Color, corTexto: Color, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:CartaoDetalheTelaCheia.kt$@Composable private fun BotoesAcao(onRepetir: () -&gt; Unit, onFechar: () -&gt; Unit)</ID>
+    <ID>LongMethod:CartaoDetalheTelaCheia.kt$@Composable private fun DetalheCentro(cartao: Cartao, textoCor: Color)</ID>
+    <ID>LongMethod:CartaoInteracaoUiTest.kt$CartaoInteracaoUiTest$@Test fun bloqueioDeRepeticaoDeveIgnorarToquesDurante1500msEAposAvancoLiberar()</ID>
+    <ID>LongMethod:CartaoItemView.kt$@Composable fun CartaoItemView( cartao: Cartao, onAtivar: (Cartao) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:CartaoItemView.kt$@Composable private fun CartaoConteudo( cartao: Cartao, corTexto: Color, progresso: Float )</ID>
+    <ID>LongMethod:CartaoItemView.kt$@Composable private fun SubtituloUrgencia(corTexto: Color, progresso: Float)</ID>
+    <ID>LongMethod:GradeCartoesScreen.kt$@Composable fun GradeCartoesScreen( viewModel: GradeCartoesViewModel, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:GradeCartoesScreen.kt$@Composable private fun GradeMatrizCartoes( cartoes: List&lt;Cartao&gt;, onSelecionarCartao: (Cartao) -&gt; Unit, modifier: Modifier = Modifier )</ID>
+    <ID>LongMethod:GradeCartoesScreen.kt$@Composable private fun LayoutGradePrincipal( uiState: GradeCartoesUiState, onSelecionarCartao: (Cartao) -&gt; Unit, onAbrirModoCuidador: () -&gt; Unit, modifier: Modifier )</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable fun ModoCuidadorScreen( relatorio: RelatorioIntegridadeVoz?, cartoes: List&lt;Cartao&gt;, onTestarSom: (Cartao) -&gt; Unit, onFechar: () -&gt; Unit, modifier: Modifier = Modifier, onSalvarFrase: (Cartao, String) -&gt; Boolean = { _, _ -&gt; false }, onManageVoice: (Cartao) -&gt; Unit = {} )</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable private fun CabecalhoCuidador(onFechar: () -&gt; Unit)</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable private fun ConteudoDialogEdicao( textoFrase: String, erroValidacao: Boolean, hasFamilyVoice: Boolean, onTextoAlterado: (String) -&gt; Unit )</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable private fun DialogEdicaoFrase( cartao: Cartao, onSalvar: (String) -&gt; Unit, onCancelar: () -&gt; Unit )</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable private fun PainelResumoDiagnostico(relatorio: RelatorioIntegridadeVoz?)</ID>
+    <ID>LongMethod:ModoCuidadorScreen.kt$@Composable private fun SecaoCreditosLicenca()</ID>
+    <ID>LongMethod:RoomCartaoRepositoryTest.kt$RoomCartaoRepositoryTest$@Test fun deveRepovoarApenasIdsAusentesSemSobrescreverFrasesEditadas()</ID>
+    <ID>LongMethod:RoomCartaoRepositoryTest.kt$RoomCartaoRepositoryTest$@Test fun deveSalvarERemoverCartaoPersonalizado()</ID>
+    <ID>LongParameterList:CartaoDetalheTelaCheia.kt$( texto: String, iconeRes: Int, onClick: () -&gt; Unit, corFundo: Color, corTexto: Color, modifier: Modifier = Modifier )</ID>
+    <ID>LongParameterList:FamilyVoiceDialog.kt$( state: VoiceImportUiState, onChoose: () -&gt; Unit, onPreview: () -&gt; Unit, onConfirm: () -&gt; Unit, onSynthetic: () -&gt; Unit, onCancel: () -&gt; Unit )</ID>
+    <ID>LongParameterList:GradeCartoesViewModel.kt$GradeCartoesViewModel$( private val cartaoRepository: CartaoRepository, private val audioPlayer: CartaoAudioPlayer, private val gerenciadorChamadoUrgente: GerenciadorChamadoUrgente, private val verificadorRecursosVoz: br.com.minhavoz.core.audio.VerificadorRecursosVoz? = null, private val debounceMs: Long = 1500L, private val tempoFechamentoNormalMs: Long = 60_000L, private val limiteUrgenteMs: Long = 300_000L, private val voiceImports: VoiceImportController? = null )</ID>
+    <ID>LongParameterList:ModoCuidadorScreen.kt$( relatorio: RelatorioIntegridadeVoz?, cartoes: List&lt;Cartao&gt;, onTestarSom: (Cartao) -&gt; Unit, onFechar: () -&gt; Unit, modifier: Modifier = Modifier, onSalvarFrase: (Cartao, String) -&gt; Boolean = { _, _ -&gt; false }, onManageVoice: (Cartao) -&gt; Unit = {} )</ID>
+    <ID>MagicNumber:AndroidAudioRecordingProbe.kt$AndroidAudioRecordingProbe$262_144</ID>
+    <ID>MagicNumber:AndroidSpeechEngine.kt$AndroidSpeechEngine$10_000L</ID>
+    <ID>MagicNumber:AndroidSpeechEngine.kt$AndroidSpeechEngine$30_000L</ID>
+    <ID>MagicNumber:ColorUtils.kt$0xFF000000</ID>
+    <ID>MagicNumber:ColorUtils.kt$16</ID>
+    <ID>MagicNumber:ColorUtils.kt$6</ID>
+    <ID>MagicNumber:ColorUtils.kt$8</ID>
+    <ID>MagicNumber:LocalVoiceRecordingStore.kt$LocalVoiceRecordingStore$8192</ID>
+    <ID>MaxLineLength:CartaoDao.kt$CartaoDao$@Query("UPDATE cartoes SET arquivo_voz = CASE WHEN frase = :novaFrase THEN arquivo_voz ELSE '' END, frase = :novaFrase WHERE id = :id")</ID>
+    <ID>MaxLineLength:FamilyVoiceDialogTest.kt$FamilyVoiceDialogTest$val state: VoiceImportUiState = VoiceImportUiState(card = recordingTestCard(), pending = pending, previewed = true)</ID>
+    <ID>MaxLineLength:JsonCartaoRepository.kt$JsonCartaoRepository$throw IllegalStateException("Conteudo JSON recebido esta vazio ou em branco. Esperava-se array JSON de cartoes.")</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$private</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$return VoiceImportController(FamilyVoiceImports(repository, files), AndroidVozGravadaPlayer(applicationContext, focus))</ID>
+    <ID>MaxLineLength:RoomCartaoRepositoryTest.kt$RoomCartaoRepositoryTest$fakeDao.inserir(br.com.minhavoz.core.data.local.CartaoEntity.fromDomain(cartaoAguaEditado, personalizado = true))</ID>
+    <ID>MaxLineLength:VoiceImportController.kt$VoiceImportController$busy = false</ID>
+    <ID>MaxLineLength:VoiceImportControllerTest.kt$VoiceImportControllerTest$private val controller: VoiceImportController = VoiceImportController(FamilyVoiceImports(cards, files), preview, dispatcher)</ID>
+    <ID>NestedBlockDepth:LocalVoiceRecordingStore.kt$LocalVoiceRecordingStore$override fun stage(source: VoiceRecordingSource): StagedVoiceRecording</ID>
+    <ID>ReturnCount:AndroidSintetizadorVoz.kt$AndroidSintetizadorVoz$@Synchronized override fun falar(texto: String, urgencia: NivelUrgencia, onComplete: () -&gt; Unit): Unit</ID>
+    <ID>ReturnCount:AndroidSpeechEngine.kt$AndroidSpeechEngine$override fun speak(text: String, urgency: NivelUrgencia, identifier: String): Boolean</ID>
+    <ID>ReturnCount:AndroidSpeechEngine.kt$AndroidSpeechEngine$private fun configureOfflineVoice(): Boolean</ID>
+    <ID>ReturnCount:FakeCartaoDao.kt$FakeCartaoDao$override fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Int</ID>
+    <ID>ReturnCount:FakeCartaoRepository.kt$FakeCartaoRepository$override fun atualizarFrase(id: String, novaFrase: String): Boolean</ID>
+    <ID>ReturnCount:FakeCartaoRepository.kt$FakeCartaoRepository$override fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Boolean</ID>
+    <ID>ReturnCount:FakeControladorVolumeAlarme.kt$FakeControladorVolumeAlarme$override fun elevarParaMinimo(fracaoMinima: Float): Boolean</ID>
+    <ID>ReturnCount:FakeControladorVolumeAlarme.kt$FakeControladorVolumeAlarme$override fun restaurarVolumeOriginal(): Boolean</ID>
+    <ID>ReturnCount:LocalVoiceRecordingPaths.kt$LocalVoiceRecordingPaths$fun resolve(reference: String): File?</ID>
+    <ID>ThrowsCount:JsonCartaoRepository.kt$JsonCartaoRepository$private fun carregarEValidarCartoes(): List&lt;Cartao&gt;</ID>
+    <ID>TooGenericExceptionCaught:GradeCartoesViewModel.kt$GradeCartoesViewModel$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:LocalVoiceRecordingStore.kt$LocalVoiceRecordingStore$failure: Exception</ID>
+    <ID>TooManyFunctions:AndroidSpeechEngine.kt$AndroidSpeechEngine : SpeechEngine</ID>
+    <ID>TooManyFunctions:GradeCartoesViewModel.kt$GradeCartoesViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:ModoCuidadorScreen.kt$br.com.minhavoz.ui.cuidador.ModoCuidadorScreen.kt</ID>
+    <ID>TooManyFunctions:VoiceImportController.kt$VoiceImportController</ID>
+    <ID>UnusedPrivateProperty:GradeCartoesViewModel.kt$GradeCartoesViewModel$private val limiteUrgenteMs: Long = 300_000L</ID>
+    <ID>UseCheckOrError:FakeCartaoRepository.kt$FakeCartaoRepository$throw IllegalStateException("Erro simulado no repositorio")</ID>
+    <ID>UseCheckOrError:FakeCartaoRepository.kt$FakeCartaoRepository$throw IllegalStateException("Falha simulada ao salvar referencia de voz")</ID>
+    <ID>UseCheckOrError:JsonCartaoRepository.kt$JsonCartaoRepository$throw IllegalStateException("Catalogo de cartoes vazio. O MVP requer 8 cartoes configurados.")</ID>
+    <ID>UseCheckOrError:JsonCartaoRepository.kt$JsonCartaoRepository$throw IllegalStateException("Conteudo JSON recebido esta vazio ou em branco. Esperava-se array JSON de cartoes.")</ID>
+  </CurrentIssues>
+</SmellBaseline>

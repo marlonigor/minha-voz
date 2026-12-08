@@ -1,0 +1,33 @@
+# Limites de estilo e arquitetura do projeto MinhaVoz.
+# Sobrescreve apenas o necessario sobre a configuracao padrao do detekt 1.23.8
+# (buildUponDefaultConfig = true no app/build.gradle.kts).
+# Fonte dos limites: CLAUDE.md global, secao 3 (funcoes de 20 linhas, complexidade 10,
+# no maximo 2 niveis de indentacao). O limite de 500 linhas por arquivo e verificado
+# em bin/check, pois o detekt nao tem regra por arquivo.
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+complexity:
+  LongMethod:
+    active: true
+    threshold: 21
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 11
+  NestedBlockDepth:
+    active: true
+    threshold: 3
+
+naming:
+  # Composables usam PascalCase por convencao do Jetpack Compose.
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+
+style:
+  # Medidas de layout (dp, sp) em composables sao parte do design, nao numeros magicos.
+  MagicNumber:
+    active: true
+    ignoreAnnotated: ['Composable', 'Preview']

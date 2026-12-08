@@ -4,6 +4,34 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+// Limites do CLAUDE.md global (secao 3) aplicados como erro. A baseline registra a divida
+// preexistente para que apenas codigo novo ou alterado falhe o build.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    baseline = file("detekt-baseline.xml")
+    source.setFrom(files("src/main/java", "src/test/java"))
+}
+
+// Piso de cobertura igual ao valor medido na adocao, para impedir regressao.
+// Codigo gerado (Room, Compose) fica fora da medicao por nao ter logica escrita a mao.
+kover {
+    reports {
+        filters {
+            excludes {
+                classes("*_Impl", "*_Impl\$*", "*ComposableSingletons*", "*.BuildConfig", "*.R", "*.R\$*")
+            }
+        }
+        verify {
+            rule {
+                minBound(66)
+            }
+        }
+    }
 }
 
 android {
