@@ -37,9 +37,11 @@ fun GradeCartoesScreen(
             cartoes = uiState.cartoesGrade + uiState.cartoesBarraFixa,
             onTestarSom = { viewModel.testarSomCartao(it) },
             onSalvarFrase = { cartao, novaFrase -> viewModel.atualizarFraseCartao(cartao.id, novaFrase) },
+            onManageVoice = viewModel::manageFamilyVoice,
             onFechar = { viewModel.fecharModoCuidador() },
             modifier = modifier
         )
+        br.com.minhavoz.ui.cuidador.FamilyVoiceDialogHost(viewModel)
         return
     }
 
