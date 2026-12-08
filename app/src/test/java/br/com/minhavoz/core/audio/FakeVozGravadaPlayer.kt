@@ -12,10 +12,23 @@ class FakeVozGravadaPlayer(
     val chamadasReproduzir: MutableList<Pair<String, NivelUrgencia>> = mutableListOf()
     var paradas: Int = 0
     var liberacoes: Int = 0
+    var concluirAutomaticamente: Boolean = true
+    var aoConcluirPendente: () -> Unit = {}
+    var aoFalharPendente: () -> Unit = {}
+    val arquivosComFalha: MutableSet<String> = mutableSetOf()
 
-    override fun reproduzirArquivo(nomeArquivo: String, urgencia: NivelUrgencia): Boolean {
+    override fun reproduzirArquivo(
+        nomeArquivo: String,
+        urgencia: NivelUrgencia,
+        aoConcluir: () -> Unit,
+        aoFalhar: () -> Unit
+    ): Boolean {
         chamadasReproduzir.add(Pair(nomeArquivo, urgencia))
-        return simularSucesso
+        aoConcluirPendente = aoConcluir
+        aoFalharPendente = aoFalhar
+        if (!simularSucesso || nomeArquivo in arquivosComFalha) return false
+        if (concluirAutomaticamente) aoConcluir()
+        return true
     }
 
     override fun parar() {

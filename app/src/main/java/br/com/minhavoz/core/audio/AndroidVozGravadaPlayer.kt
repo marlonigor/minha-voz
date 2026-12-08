@@ -5,7 +5,7 @@ import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import br.com.minhavoz.core.model.NivelUrgencia
-import java.io.IOException
+import br.com.minhavoz.core.audio.recordings.AndroidVoiceAssetResolver
 
 /**
  * Implementacao nativa de [VozGravadaPlayer] utilizando o MediaPlayer do Android e assets (ADR-003 item 1).
@@ -22,45 +22,45 @@ class AndroidVozGravadaPlayer(
 ) : VozGravadaPlayer {
 
     private var mediaPlayer: MediaPlayer? = null
+    private val voiceAssets: AndroidVoiceAssetResolver = AndroidVoiceAssetResolver(context)
 
-    override fun reproduzirArquivo(nomeArquivo: String, urgencia: NivelUrgencia): Boolean {
-        parar()
+    override fun reproduzirArquivo(
+        nomeArquivo: String,
+        urgencia: NivelUrgencia,
+        aoConcluir: () -> Unit,
+        aoFalhar: () -> Unit
+    ): Boolean {
+        liberar()
         val afd: AssetFileDescriptor = abrirAsset(nomeArquivo) ?: return false
         val attributes: AudioAttributes = criarAtributosAudio(urgencia)
 
         return try {
-            iniciarMediaPlayer(afd, attributes)
+            afd.use { iniciarMediaPlayer(it, attributes, aoConcluir, aoFalhar) }
             true
-        } catch (exception: Exception) {
+        } catch (_: Exception) {
             liberar()
             false
         }
     }
 
     override fun parar() {
+        val player: MediaPlayer? = mediaPlayer
+        mediaPlayer = null
         try {
-            if (mediaPlayer?.isPlaying == true) {
-                mediaPlayer?.stop()
-            }
+            player?.reset()
         } catch (_: IllegalStateException) {
             // MediaPlayer em estado inconsistente sera liberado a seguir
         }
+        player?.release()
         audioFocusController?.abandonarFoco()
-        mediaPlayer?.reset()
     }
 
     override fun liberar() {
         parar()
-        mediaPlayer?.release()
-        mediaPlayer = null
     }
 
     private fun abrirAsset(nomeArquivo: String): AssetFileDescriptor? {
-        return try {
-            context.assets.openFd(nomeArquivo)
-        } catch (_: IOException) {
-            null
-        }
+        return voiceAssets.open(nomeArquivo)
     }
 
     private fun criarAtributosAudio(urgencia: NivelUrgencia): AudioAttributes {
@@ -75,22 +75,39 @@ class AndroidVozGravadaPlayer(
             .build()
     }
 
-    private fun iniciarMediaPlayer(afd: AssetFileDescriptor, attributes: AudioAttributes) {
-        val player: MediaPlayer = MediaPlayer().apply {
-            setAudioAttributes(attributes)
-            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-            afd.close()
-            setOnCompletionListener {
-                audioFocusController?.abandonarFoco()
-            }
-            setOnErrorListener { _, _, _ ->
-                audioFocusController?.abandonarFoco()
-                true
-            }
-            prepare()
-        }
-        audioFocusController?.solicitarFoco(attributes)
-        player.start()
+    private fun iniciarMediaPlayer(
+        afd: AssetFileDescriptor,
+        attributes: AudioAttributes,
+        aoConcluir: () -> Unit,
+        aoFalhar: () -> Unit
+    ): Unit {
+        val player: MediaPlayer = MediaPlayer()
         mediaPlayer = player
+        player.setAudioAttributes(attributes)
+        player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+        player.setOnCompletionListener { finalizarArquivo(player, aoConcluir) }
+        player.setOnErrorListener { _, _, _ ->
+            finalizarArquivo(player, aoFalhar)
+            true
+        }
+        startWhenPrepared(player, attributes)
+        player.prepareAsync()
+    }
+
+    private fun startWhenPrepared(player: MediaPlayer, attributes: AudioAttributes): Unit {
+        player.setOnPreparedListener {
+            if (mediaPlayer === player) {
+                audioFocusController?.solicitarFoco(attributes)
+                player.start()
+            }
+        }
+    }
+
+    private fun finalizarArquivo(player: MediaPlayer, resposta: () -> Unit): Unit {
+        if (mediaPlayer !== player) return
+        mediaPlayer = null
+        player.release()
+        audioFocusController?.abandonarFoco()
+        resposta()
     }
 }

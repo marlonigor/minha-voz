@@ -50,6 +50,33 @@ class PadraoGerenciadorChamadoUrgenteTest {
     }
 
     @Test
+    fun shouldKeepVolumeBoostedUntilLastEmissionFinishes(): Unit = runTest {
+        fakeAudioPlayer.autoComplete = false
+        gerenciador.iniciarCicloUrgente(cartaoUrgente, this)
+        advanceTimeBy(40_001L)
+        runCurrent()
+        assertEquals(8, fakeControladorVolume.volumeAtual)
+        assertTrue(gerenciador.emExecucao)
+        fakeAudioPlayer.pendingCompletion()
+        assertEquals(2, fakeControladorVolume.volumeAtual)
+        assertFalse(gerenciador.emExecucao)
+    }
+
+    @Test
+    fun shouldIgnoreStaleCompletionAfterNewCycleStarts(): Unit = runTest {
+        fakeAudioPlayer.autoComplete = false
+        gerenciador.iniciarCicloUrgente(cartaoUrgente, this)
+        advanceTimeBy(40_001L)
+        runCurrent()
+        val oldCompletion: () -> Unit = fakeAudioPlayer.pendingCompletion
+        gerenciador.reiniciarCicloUrgente(cartaoUrgente, this)
+        oldCompletion()
+        assertEquals(8, fakeControladorVolume.volumeAtual)
+        assertTrue(gerenciador.emExecucao)
+        gerenciador.cancelarCicloUrgente()
+    }
+
+    @Test
     fun deveElevarVolumeEEmitirImediatamenteAoIniciar() = runTest {
         gerenciador.iniciarCicloUrgente(cartaoUrgente, this)
 
