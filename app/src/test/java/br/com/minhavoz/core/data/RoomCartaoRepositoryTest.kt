@@ -94,6 +94,14 @@ class RoomCartaoRepositoryTest {
     }
 
     @Test
+    fun shouldInvalidateRecordedVoiceWhenPhraseChanges(): Unit {
+        val repository: RoomCartaoRepository = RoomCartaoRepository(fakeDao, JsonDataSource { jsonExemplo })
+        assertTrue(repository.obterPorId("agua")?.arquivoVoz?.isNotBlank() == true)
+        assertTrue(repository.atualizarFrase("agua", "Quero agua gelada."))
+        assertEquals("", repository.obterPorId("agua")?.arquivoVoz)
+    }
+
+    @Test
     fun deveAtualizarFraseComSucesso() {
         val dataSource = JsonDataSource { jsonExemplo }
         val repository = RoomCartaoRepository(fakeDao, dataSource)

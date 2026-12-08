@@ -66,6 +66,12 @@ class RoomCartaoRepository(
         linhasAfetadas > 0
     }
 
+    override fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Boolean =
+        runBlocking(ioDispatcher) {
+            if (id.isBlank() || expectedPhrase.isBlank()) return@runBlocking false
+            cartaoDao.updateVoiceReference(id, expectedPhrase, reference) > 0
+        }
+
     override fun remover(id: String): Boolean = runBlocking(ioDispatcher) {
         if (id.isBlank()) return@runBlocking false
         val linhasRemovidas: Int = cartaoDao.remover(id)

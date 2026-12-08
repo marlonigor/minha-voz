@@ -43,6 +43,33 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
+    fun shouldClearRecordingOnlyWhenPhraseActuallyChanges(): Unit {
+        dao.inserir(criarEntidadeExemplo("agua", "AGUA", "Quero agua", 1, false))
+        assertEquals(1, dao.updateVoiceReference("agua", "Quero agua", "local-voice:test.audio"))
+        dao.atualizarFrase("agua", "Quero agua")
+        assertEquals("local-voice:test.audio", dao.obterPorId("agua")?.arquivoVoz)
+        dao.atualizarFrase("agua", "Quero agua gelada")
+        assertEquals("", dao.obterPorId("agua")?.arquivoVoz)
+        assertEquals(0, dao.updateVoiceReference("agua", "Quero agua", "old-recording"))
+        assertEquals("", dao.obterPorId("agua")?.arquivoVoz)
+    }
+
+    @Test
+    fun shouldKeepVoiceReferenceAfterClosingAndReopeningDatabase(): Unit = runBlocking(Dispatchers.IO) {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val first: MinhaVozDatabase = MinhaVozDatabase.construir(context, "voice-persistence.db")
+        first.cartaoDao().inserir(criarEntidadeExemplo("agua", "AGUA", "Quero agua", 1, false))
+        first.cartaoDao().updateVoiceReference("agua", "Quero agua", "local-voice:saved.audio")
+        first.close()
+        val reopened: MinhaVozDatabase = MinhaVozDatabase.construir(context, "voice-persistence.db")
+        try {
+            assertEquals("local-voice:saved.audio", reopened.cartaoDao().obterPorId("agua")?.arquivoVoz)
+        } finally {
+            reopened.close()
+        }
+    }
+
+    @Test
     fun deveInserirEConsultarCartaoPorId() {
         val cartao = criarEntidadeExemplo("agua", "AGUA", "Eu quero agua", 1, false)
         dao.inserir(cartao)
