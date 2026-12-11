@@ -3,7 +3,6 @@ package br.com.minhavoz.core.audio.recordings
 import br.com.minhavoz.core.data.FakeCartaoRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -28,7 +27,7 @@ class FamilyVoiceImportsTest {
     @Test
     fun shouldPreserveSavedRecordingWhenImportFailsOrIsCancelled(): Unit = runTest {
         files.failStage = true
-        assertThrows(IOException::class.java) { imports.prepare("agua", FakeRecordingSource()) }
+        assertSuspendThrows(IOException::class.java) { imports.prepare("agua", FakeRecordingSource()) }
         files.failStage = false
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         imports.discard(pending)
@@ -40,7 +39,7 @@ class FamilyVoiceImportsTest {
     fun shouldRejectStalePhraseWithoutInstallingRecording(): Unit = runTest {
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         cards.atualizarFrase("agua", "Outra frase.")
-        assertThrows(IOException::class.java) { imports.confirm(pending) }
+        assertSuspendThrows(IOException::class.java) { imports.confirm(pending) }
         assertEquals("", cards.obterPorId("agua")?.arquivoVoz)
         assertTrue(files.exists(pending.recording.reference))
     }
@@ -49,7 +48,7 @@ class FamilyVoiceImportsTest {
     fun shouldRollBackPromotedCopyWhenDatabaseWriteFails(): Unit = runTest {
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         cards.failVoiceUpdate = true
-        assertThrows(IllegalStateException::class.java) { imports.confirm(pending) }
+        assertSuspendThrows(IllegalStateException::class.java) { imports.confirm(pending) }
         assertFalse(files.exists("local-voice:1.audio"))
         cards.failVoiceUpdate = false
         assertEquals("local-voice:previous.audio", cards.obterPorId("agua")?.arquivoVoz)
@@ -71,5 +70,11 @@ class FamilyVoiceImportsTest {
         assertTrue(files.discarded.isEmpty())
         for (id in ids) imports.confirm(imports.prepare(id, FakeRecordingSource()))
         assertTrue(cards.obterTodos().all { it.arquivoVoz.startsWith("local-voice:") })
+    }
+
+    /** assertThrows do JUnit nao aceita funcao suspend. Exemplo: assertSuspendThrows(IOException::class.java) { confirm(p) }. */
+    private suspend fun <T : Throwable> assertSuspendThrows(expected: Class<T>, block: suspend () -> Unit): Unit {
+        val erro: Throwable? = runCatching { block() }.exceptionOrNull()
+        assertTrue("Esperava ${expected.simpleName}, veio $erro", expected.isInstance(erro))
     }
 }
