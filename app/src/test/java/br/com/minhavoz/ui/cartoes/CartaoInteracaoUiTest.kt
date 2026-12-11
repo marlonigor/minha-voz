@@ -1,5 +1,6 @@
 package br.com.minhavoz.ui.cartoes
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -20,7 +21,8 @@ import org.robolectric.annotation.Config
  * Validacoes de interacao de UI em Compose para temporizacoes criticas (RF-02, RF-06).
  *
  * Utiliza o relogio de teste (mainClock) para testar de forma deterministica:
- * 1. Ativacao de cartoes urgentes sob toque longo >= 800 ms vs toque rapido < 800 ms.
+ * 1. Ativacao de cartoes urgentes sob toque longo >= 800 ms vs toque rapido < 800 ms,
+ *    inclusive entre 400 e 799 ms, onde o toque longo do sistema dispararia.
  * 2. Bloqueio de repetições por 1,5 s (1500 ms debounce).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -116,6 +118,143 @@ class CartaoInteracaoUiTest {
         }
 
         assertTrue("Cartao urgente deve ativar apos toque longo mantido por >= 800 ms", ativado)
+    }
+
+    @Test
+    fun cartaoUrgenteNaoDeveAtivarComToqueDe600msMesmoAcimaDoToqueLongoDoSistema() {
+        var ativado = false
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoUrgente,
+                onAtivar = { ativado = true }
+            )
+        }
+
+        // O toque longo padrao do Android dispara entre 400 e 500 ms. O cartao urgente exige 800 ms.
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            up()
+        }
+
+        assertFalse("Cartao urgente nao pode ativar com toque mantido por 600 ms", ativado)
+    }
+
+    @Test
+    fun cartaoUrgenteNaoDeveAtivarQuandoDedoSaiDoCartaoAntesDoPrazo() {
+        var ativado = false
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoUrgente,
+                onAtivar = { ativado = true }
+            )
+        }
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(200)
+            moveTo(Offset(right + 200f, centerY))
+            advanceEventTime(800)
+            up()
+        }
+
+        assertFalse("Arrastar o dedo para fora antes de 800 ms deve cancelar a urgencia", ativado)
+    }
+
+    @Test
+    fun cartaoUrgenteDeveAtivarUmaVezPorToqueLongo() {
+        var ativacoes = 0
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoUrgente,
+                onAtivar = { ativacoes++ }
+            )
+        }
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(2500)
+            up()
+        }
+
+        assertEquals("Manter o dedo alem do prazo nao repete a ativacao", 1, ativacoes)
+    }
+
+    @Test
+    fun cartaoUrgenteDeveRespeitarDuracaoConfigurada() {
+        var ativacoes = 0
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoUrgente,
+                onAtivar = { ativacoes++ },
+                duracaoToqueLongoMs = 1200L
+            )
+        }
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(1000)
+            up()
+        }
+        assertEquals("Toque de 1000 ms nao alcanca a duracao configurada de 1200 ms", 0, ativacoes)
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(1250)
+            up()
+        }
+        assertEquals("Toque de 1250 ms deve ativar com duracao configurada de 1200 ms", 1, ativacoes)
+    }
+
+    @Test
+    fun duracaoAbaixoDaFaixaDeveUsarMinimoDe500ms() {
+        var ativacoes = 0
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoUrgente,
+                onAtivar = { ativacoes++ },
+                duracaoToqueLongoMs = 100L
+            )
+        }
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(450)
+            up()
+        }
+        assertEquals("Duracao abaixo da faixa deve subir para 500 ms", 0, ativacoes)
+
+        composeTestRule.onNodeWithTag("cartao_dor").performTouchInput {
+            down(center)
+            advanceEventTime(550)
+            up()
+        }
+        assertEquals(1, ativacoes)
+    }
+
+    @Test
+    fun cartaoNormalNaoDeveAtivarQuandoDedoSaiDoCartaoAntesDeSoltar() {
+        var ativado = false
+
+        composeTestRule.setContent {
+            CartaoItemView(
+                cartao = cartaoNormal,
+                onAtivar = { ativado = true }
+            )
+        }
+
+        composeTestRule.onNodeWithTag("cartao_agua").performTouchInput {
+            down(center)
+            moveTo(Offset(right + 200f, centerY))
+            up()
+        }
+
+        assertFalse("Cartao normal so ativa ao soltar o dedo dentro do cartao", ativado)
     }
 
     @Test
