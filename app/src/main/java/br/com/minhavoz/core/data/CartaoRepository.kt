@@ -56,6 +56,9 @@ interface CartaoRepository {
      */
     suspend fun atualizarFrase(id: String, novaFrase: String): Boolean = false
 
+    /** Associa voz apenas se a frase ainda corresponder. Exemplo: updateVoiceReference(id, frase, referencia). */
+    suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Boolean = false
+
     /**
      * Remove um cartao pelo identificador unico.
      */

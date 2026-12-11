@@ -23,11 +23,14 @@ data class StatusRecursoCartao(
 data class RelatorioIntegridadeVoz(
     val statusCartoes: List<StatusRecursoCartao>,
     val alertaUrgentePresente: Boolean,
-    val ttsDisponivel: Boolean
+    val ttsDisponivel: Boolean,
+    val speechState: SpeechEngineState =
+        if (ttsDisponivel) SpeechEngineState.READY else SpeechEngineState.UNAVAILABLE,
+    val mediaMuted: Boolean? = null
 ) {
     /**
      * Indica se algum cartao esta totalmente sem voz ou se o alarme urgente esta indisponivel.
      */
     val possuiPendenciaCritica: Boolean
-        get() = !alertaUrgentePresente || statusCartoes.any { !it.operacional }
+        get() = mediaMuted == true || !alertaUrgentePresente || statusCartoes.any { !it.operacional }
 }

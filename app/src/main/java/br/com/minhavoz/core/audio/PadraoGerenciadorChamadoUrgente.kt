@@ -24,16 +24,20 @@ class PadraoGerenciadorChamadoUrgente(
 ) : GerenciadorChamadoUrgente {
 
     private var repeticaoJob: Job? = null
+    private var cycleId: Long = 0L
+    private var cycleActive: Boolean = false
 
     override val emExecucao: Boolean
-        get() = repeticaoJob?.isActive == true
+        get() = cycleActive
 
     override fun iniciarCicloUrgente(cartao: Cartao, scope: CoroutineScope) {
         interromperExecucaoInterna()
+        cycleActive = true
+        val currentCycle: Long = cycleId
         controladorVolume.elevarParaMinimo(percentualVolumeMinimo)
-        audioPlayer.reproduzir(cartao)
+        emitCard(cartao, currentCycle, maximoEmissoes <= 1)
         repeticaoJob = scope.launch {
-            executarRepeticoesSeguintes(cartao)
+            executarRepeticoesSeguintes(cartao, currentCycle)
         }
     }
 
@@ -48,18 +52,30 @@ class PadraoGerenciadorChamadoUrgente(
     }
 
     private fun interromperExecucaoInterna() {
+        cycleId++
+        cycleActive = false
         repeticaoJob?.cancel()
         repeticaoJob = null
     }
 
-    private suspend fun executarRepeticoesSeguintes(cartao: Cartao) {
+    private suspend fun executarRepeticoesSeguintes(cartao: Cartao, currentCycle: Long): Unit {
         var repeticoesRestantes: Int = maximoEmissoes - 1
         while (repeticoesRestantes > 0) {
             delay(intervaloRepeticaoMs)
-            audioPlayer.reproduzir(cartao)
             repeticoesRestantes--
+            emitCard(cartao, currentCycle, repeticoesRestantes == 0)
         }
-        controladorVolume.restaurarVolumeOriginal()
         repeticaoJob = null
+    }
+
+    private fun emitCard(card: Cartao, currentCycle: Long, lastEmission: Boolean): Unit {
+        audioPlayer.reproduzir(card) {
+            if (lastEmission && currentCycle == cycleId) finishCycle()
+        }
+    }
+
+    private fun finishCycle(): Unit {
+        cycleActive = false
+        controladorVolume.restaurarVolumeOriginal()
     }
 }

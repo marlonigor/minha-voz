@@ -1,6 +1,7 @@
 package br.com.minhavoz.core.audio
 
 import br.com.minhavoz.core.model.Cartao
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * Duble de teste configuravel para [VerificadorRecursosVoz].
@@ -10,6 +11,8 @@ class FakeVerificadorRecursosVoz(
     var ttsDisponivel: Boolean = true,
     val arquivosPresentes: MutableSet<String> = mutableSetOf()
 ) : VerificadorRecursosVoz {
+
+    override val updates: MutableSharedFlow<Unit> = MutableSharedFlow(extraBufferCapacity = 1)
 
     var chamadasVerificar: Int = 0
         private set

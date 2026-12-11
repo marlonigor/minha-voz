@@ -83,6 +83,11 @@ class RoomCartaoRepository(
         }
     }
 
+    override suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Boolean {
+        if (id.isBlank() || expectedPhrase.isBlank()) return false
+        return comBancoPronto { cartaoDao.updateVoiceReference(id, expectedPhrase, reference) > 0 }
+    }
+
     override suspend fun remover(id: String): Boolean {
         if (id.isBlank()) return false
         return comBancoPronto {

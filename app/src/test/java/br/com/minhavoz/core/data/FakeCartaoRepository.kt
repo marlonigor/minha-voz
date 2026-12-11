@@ -15,6 +15,7 @@ class FakeCartaoRepository(
     var deveLancarErro: Boolean = false
 ) : CartaoRepository {
 
+    var failVoiceUpdate: Boolean = false
     private val cartoes: MutableStateFlow<List<Cartao>> = MutableStateFlow(cartoesIniciais)
 
     fun definirCartoes(novosCartoes: List<Cartao>) {
@@ -51,9 +52,20 @@ class FakeCartaoRepository(
         if (id.isBlank() || novaFrase.isBlank()) return false
         val index = cartoes.value.indexOfFirst { it.id == id }
         if (index == -1) return false
+        val atual: Cartao = cartoes.value[index]
+        val voice: String = if (atual.frase == novaFrase.trim()) atual.arquivoVoz else ""
         val listaAtualizada = cartoes.value.toMutableList()
-        listaAtualizada[index] = listaAtualizada[index].copy(frase = novaFrase.trim())
+        listaAtualizada[index] = atual.copy(frase = novaFrase.trim(), arquivoVoz = voice)
         cartoes.value = listaAtualizada
+        return true
+    }
+
+    override suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Boolean {
+        if (failVoiceUpdate) throw IllegalStateException("Falha simulada ao salvar referencia de voz")
+        verificarErro()
+        val current: Cartao = obterPorId(id) ?: return false
+        if (current.frase != expectedPhrase) return false
+        cartoes.value = cartoes.value.map { if (it.id == id) it.copy(arquivoVoz = reference) else it }
         return true
     }
 

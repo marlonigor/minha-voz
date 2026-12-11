@@ -51,6 +51,60 @@ class OrquestradorAudioCartaoTest {
     }
 
     @Test
+    fun shouldWaitForAlertBeforeSpeakingUrgentPhrase(): Unit {
+        fakeGravado.concluirAutomaticamente = false
+        orquestrador.reproduzir(cartaoUrgente)
+        assertEquals(listOf("alerta_urgente.ogg"), fakeGravado.chamadasReproduzir.map { it.first })
+        fakeGravado.aoConcluirPendente()
+        assertEquals("voz_dor.ogg", fakeGravado.chamadasReproduzir.last().first)
+    }
+
+    @Test
+    fun shouldNeverSpeakFromStaleAlertCallbackAfterClose(): Unit {
+        fakeGravado.concluirAutomaticamente = false
+        orquestrador.reproduzir(cartaoUrgente)
+        val oldCompletion: () -> Unit = fakeGravado.aoConcluirPendente
+        orquestrador.parar()
+        oldCompletion()
+        assertEquals(1, fakeGravado.chamadasReproduzir.size)
+        assertTrue(fakeSintetizador.chamadasFalar.isEmpty())
+    }
+
+    @Test
+    fun shouldContinueWithVoiceWhenAlertFailsAsynchronously(): Unit {
+        fakeGravado.concluirAutomaticamente = false
+        orquestrador.reproduzir(cartaoUrgente)
+        fakeGravado.aoFalharPendente()
+        assertEquals("voz_dor.ogg", fakeGravado.chamadasReproduzir.last().first)
+    }
+
+    @Test
+    fun shouldUseTtsWhenRecordedVoiceFailsAsynchronously(): Unit {
+        fakeGravado.concluirAutomaticamente = false
+        orquestrador.reproduzir(cartaoNormal)
+        fakeGravado.aoFalharPendente()
+        assertEquals(cartaoNormal.frase, fakeSintetizador.chamadasFalar.single().first)
+    }
+
+    @Test
+    fun shouldDiscardOldAlertWhenAnotherCardStarts(): Unit {
+        fakeGravado.concluirAutomaticamente = false
+        orquestrador.reproduzir(cartaoUrgente)
+        val oldCompletion: () -> Unit = fakeGravado.aoConcluirPendente
+        orquestrador.reproduzir(cartaoNormal)
+        oldCompletion()
+        assertEquals(listOf("alerta_urgente.ogg", "voz_agua.ogg"),
+            fakeGravado.chamadasReproduzir.map { it.first })
+    }
+
+    @Test
+    fun deveEmitirAlertaAntesDaFraseUrgente(): Unit {
+        orquestrador.reproduzir(cartaoUrgente)
+
+        assertEquals("alerta_urgente.ogg", fakeGravado.chamadasReproduzir.first().first)
+    }
+
+    @Test
     fun deveReproduzirArquivoGravadoQuandoDisponivel() {
         fakeGravado.simularSucesso = true
 
@@ -68,7 +122,7 @@ class OrquestradorAudioCartaoTest {
 
         orquestrador.reproduzir(cartaoUrgente)
 
-        assertEquals(1, fakeGravado.chamadasReproduzir.size)
+        assertEquals(2, fakeGravado.chamadasReproduzir.size)
         assertEquals(1, fakeSintetizador.chamadasFalar.size)
         assertEquals("Estou com dor. Preciso de ajuda.", fakeSintetizador.chamadasFalar.first().first)
         assertEquals(NivelUrgencia.URGENTE, fakeSintetizador.chamadasFalar.first().second)

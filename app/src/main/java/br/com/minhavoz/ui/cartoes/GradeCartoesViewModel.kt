@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import br.com.minhavoz.core.audio.recordings.VoiceRecordingSource
+import br.com.minhavoz.ui.cuidador.VoiceImportController
+import br.com.minhavoz.ui.cuidador.VoiceImportUiState
 
 /**
  * Gerencia o estado e as interacoes de usuario da tela principal de cartoes.
@@ -34,15 +37,57 @@ class GradeCartoesViewModel(
     private val verificadorRecursosVoz: br.com.minhavoz.core.audio.VerificadorRecursosVoz? = null,
     private val debounceMs: Long = 1500L,
     private val tempoFechamentoNormalMs: Long = 60_000L,
-    private val limiteUrgenteMs: Long = 300_000L
+    private val limiteUrgenteMs: Long = 300_000L,
+    private val voiceImports: VoiceImportController? = null
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<GradeCartoesUiState> = MutableStateFlow(GradeCartoesUiState())
     val uiState: StateFlow<GradeCartoesUiState> = _uiState.asStateFlow()
     private var autoCloseJob: Job? = null
+    val voiceImportState: StateFlow<VoiceImportUiState> = voiceImports?.state
+        ?: MutableStateFlow(VoiceImportUiState()).asStateFlow()
+
+    /** Abre a importacao no cuidador. Exemplo: manageFamilyVoice(cartaoAgua). */
+    fun manageFamilyVoice(card: Cartao): Unit {
+        audioPlayer.parar()
+        voiceImports?.open(card, viewModelScope)
+    }
+
+    /** Prepara o documento escolhido. Exemplo: importFamilyVoice(source). */
+    fun importFamilyVoice(source: VoiceRecordingSource): Unit { voiceImports?.prepare(source, viewModelScope) }
+
+    /** Toca a previa sem alarme. Exemplo: previewFamilyVoice(). */
+    fun previewFamilyVoice(): Unit { voiceImports?.preview() }
+
+    /** Interrompe a previa sem perder a selecao. Exemplo: stopFamilyVoicePreview() ao sair do app. */
+    fun stopFamilyVoicePreview(): Unit { voiceImports?.stopPreview() }
+
+    /** Confirma a voz. A grade recebe o catalogo novo por observarTodos. Exemplo: confirmFamilyVoice(). */
+    fun confirmFamilyVoice(): Unit { voiceImports?.confirm(viewModelScope) {} }
+
+    /** Cancela sem alterar a voz salva. Exemplo: cancelFamilyVoice(). */
+    fun cancelFamilyVoice(): Unit { voiceImports?.cancel(viewModelScope) }
+
+    /** Remove a associacao de voz. A grade atualiza por observarTodos. Exemplo: useSyntheticVoice(). */
+    fun useSyntheticVoice(): Unit { voiceImports?.useSynthetic(viewModelScope) {} }
 
     init {
         observarCatalogo()
+        observeSpeechDiagnostics()
+    }
+
+    /** Renova a verificacao ao voltar das configuracoes. Exemplo: chamar no onResume da Activity. */
+    fun refreshSpeechDiagnostics(): Unit {
+        val estado: GradeCartoesUiState = _uiState.value
+        val relatorio = verificadorRecursosVoz?.verificar(estado.cartoesGrade + estado.cartoesBarraFixa)
+        _uiState.update { it.copy(relatorioIntegridadeVoz = relatorio) }
+    }
+
+    private fun observeSpeechDiagnostics(): Unit {
+        val verificador = verificadorRecursosVoz ?: return
+        viewModelScope.launch {
+            verificador.updates.collect { refreshSpeechDiagnostics() }
+        }
     }
 
     /**
@@ -78,6 +123,7 @@ class GradeCartoesViewModel(
      */
     fun abrirModoCuidador() {
         fecharDetalhe()
+        refreshSpeechDiagnostics()
         _uiState.update { estado ->
             estado.copy(modoCuidadorAberto = true)
         }
@@ -87,6 +133,7 @@ class GradeCartoesViewModel(
      * Fecha o modo cuidador e retorna para a grade inicial do paciente.
      */
     fun fecharModoCuidador() {
+        cancelFamilyVoice()
         audioPlayer.parar()
         _uiState.update { estado ->
             estado.copy(modoCuidadorAberto = false)
@@ -98,6 +145,7 @@ class GradeCartoesViewModel(
      */
     fun testarSomCartao(cartao: Cartao) {
         audioPlayer.reproduzir(cartao)
+        refreshSpeechDiagnostics()
     }
 
     /**
@@ -112,7 +160,9 @@ class GradeCartoesViewModel(
         }
         viewModelScope.launch {
             try {
-                cartaoRepository.atualizarFrase(id, novaFrase)
+                val oldReference: String = cartaoRepository.obterPorId(id)?.arquivoVoz.orEmpty()
+                val sucesso: Boolean = cartaoRepository.atualizarFrase(id, novaFrase)
+                if (sucesso) voiceImports?.discardUnused(oldReference, viewModelScope)
             } catch (exception: Exception) {
                 _uiState.update { estado ->
                     estado.copy(erro = "Falha ao salvar frase: ${exception.message.orEmpty()}")
@@ -174,6 +224,7 @@ class GradeCartoesViewModel(
         super.onCleared()
         gerenciadorChamadoUrgente.cancelarCicloUrgente()
         audioPlayer.liberar()
+        voiceImports?.release()
     }
 
     private fun dispararAudioCartao(cartao: Cartao) {

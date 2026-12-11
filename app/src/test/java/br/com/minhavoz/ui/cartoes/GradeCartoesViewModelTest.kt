@@ -287,6 +287,21 @@ class GradeCartoesViewModelTest {
     }
 
     @Test
+    fun shouldRefreshDiagnosticsWhenSpeechResourcesChange(): Unit = runTest {
+        val verifier: br.com.minhavoz.core.audio.FakeVerificadorRecursosVoz =
+            br.com.minhavoz.core.audio.FakeVerificadorRecursosVoz(ttsDisponivel = false)
+        val viewModel: GradeCartoesViewModel = GradeCartoesViewModel(
+            repository, fakeAudioPlayer, fakeGerenciadorUrgente, verifier
+        )
+        testDispatcher.scheduler.runCurrent()
+        assertFalse(viewModel.uiState.value.relatorioIntegridadeVoz?.ttsDisponivel == true)
+        verifier.ttsDisponivel = true
+        verifier.updates.emit(Unit)
+        testDispatcher.scheduler.runCurrent()
+        assertTrue(viewModel.uiState.value.relatorioIntegridadeVoz?.ttsDisponivel == true)
+    }
+
+    @Test
     fun deveRecusarAtualizacaoDeFraseEmBrancoOuIdInvalido() {
         val viewModel = GradeCartoesViewModel(repository, fakeAudioPlayer, fakeGerenciadorUrgente)
         testDispatcher.scheduler.runCurrent()

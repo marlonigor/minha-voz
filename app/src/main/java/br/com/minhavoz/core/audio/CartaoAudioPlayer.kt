@@ -16,7 +16,7 @@ interface CartaoAudioPlayer {
     /**
      * Inicia a reproducao sonora do cartao informado.
      */
-    fun reproduzir(cartao: Cartao)
+    fun reproduzir(cartao: Cartao, onComplete: () -> Unit = {})
 
     /**
      * Interrompe qualquer reproducao sonora ativa.

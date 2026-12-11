@@ -1,6 +1,7 @@
 package br.com.minhavoz.ui.cuidador
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +49,8 @@ fun ModoCuidadorScreen(
     onTestarSom: (Cartao) -> Unit,
     onFechar: () -> Unit,
     modifier: Modifier = Modifier,
-    onSalvarFrase: (Cartao, String) -> Boolean = { _, _ -> false }
+    onSalvarFrase: (Cartao, String) -> Boolean = { _, _ -> false },
+    onManageVoice: (Cartao) -> Unit = {}
 ) {
     var cartaoEmEdicao: Cartao? by remember { mutableStateOf(null) }
 
@@ -84,7 +87,8 @@ fun ModoCuidadorScreen(
                     cartao = cartao,
                     status = status,
                     onTestar = { onTestarSom(cartao) },
-                    onEditar = { cartaoEmEdicao = cartao }
+                    onEditar = { cartaoEmEdicao = cartao },
+                    onManageVoice = { onManageVoice(cartao) }
                 )
             }
             item { SecaoParametrosSistema() }
@@ -131,11 +135,7 @@ private fun TituloSecao(titulo: String) {
 @Composable
 private fun PainelResumoDiagnostico(relatorio: RelatorioIntegridadeVoz?) {
     val corBorda = if (relatorio?.possuiPendenciaCritica == true) Color(0xFFFFA000) else Color(0xFF43A047)
-    val statusTexto = if (relatorio?.possuiPendenciaCritica == true) {
-        "ATENCAO: Existem recursos de audio pendentes (RF-09)."
-    } else {
-        "SISTEMA OPERACIONAL: Recursos sonoros prontos para uso."
-    }
+    val statusTexto: String = diagnosticSummary(relatorio)
 
     Box(
         modifier = Modifier
@@ -146,10 +146,12 @@ private fun PainelResumoDiagnostico(relatorio: RelatorioIntegridadeVoz?) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(text = statusTexto, color = corBorda, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            val alerta = if (relatorio?.alertaUrgentePresente == true) "Presente" else "Ausente (usando TTS)"
-            val tts = if (relatorio?.ttsDisponivel == true) "Ativo (pt-BR)" else "Indisponivel"
+            val alerta = if (relatorio?.alertaUrgentePresente == true) "Presente" else "Ausente"
+            val tts: String = speechStatusMessage(relatorio?.speechState)
             Text(text = "Alerta urgente: $alerta", color = Color.White, fontSize = 13.sp)
             Text(text = "Sintetizador TTS: $tts", color = Color.White, fontSize = 13.sp)
+            val volume: String = mediaVolumeMessage(relatorio?.mediaMuted)
+            Text(text = volume, color = Color.White, fontSize = 13.sp)
         }
     }
 }
@@ -159,18 +161,25 @@ private fun ItemCartaoDiagnostico(
     cartao: Cartao,
     status: StatusRecursoCartao?,
     onTestar: () -> Unit,
-    onEditar: () -> Unit
+    onEditar: () -> Unit,
+    onManageVoice: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(Color(0xFF1E1E24), RoundedCornerShape(12.dp))
             .padding(12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        InfoCartaoDiagnostico(cartao = cartao, status = status, modifier = Modifier.weight(1f))
-        BotoesAcaoDiagnostico(onTestar = onTestar, onEditar = onEditar)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            InfoCartaoDiagnostico(cartao = cartao, status = status, modifier = Modifier.weight(1f))
+            BotoesAcaoDiagnostico(onTestar = onTestar, onEditar = onEditar)
+        }
+        OutlinedButton(onClick = onManageVoice, modifier = Modifier.fillMaxWidth().height(48.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            border = BorderStroke(1.dp, Color(0xFFA0A0B0))) {
+            Text("Voz da familia")
+        }
     }
 }
 
@@ -237,6 +246,7 @@ private fun DialogEdicaoFrase(
             ConteudoDialogEdicao(
                 textoFrase = textoFrase,
                 erroValidacao = erroValidacao,
+                hasFamilyVoice = cartao.arquivoVoz.startsWith("local-voice:"),
                 onTextoAlterado = {
                     textoFrase = it
                     erroValidacao = it.isBlank()
@@ -270,9 +280,14 @@ private fun DialogEdicaoFrase(
 private fun ConteudoDialogEdicao(
     textoFrase: String,
     erroValidacao: Boolean,
+    hasFamilyVoice: Boolean,
     onTextoAlterado: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hasFamilyVoice) Text(
+            "Alterar a frase faz este cartao voltar a voz sintetica ate importar uma nova gravacao.",
+            color = Color.White, fontSize = 13.sp
+        )
         Text(
             text = "Frase falada pelo app para este cartao:",
             color = Color(0xFFA0A0B0),

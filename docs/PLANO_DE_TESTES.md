@@ -62,6 +62,13 @@ Validar três coisas, nesta ordem: o funcionamento técnico, o desempenho do áu
 
 | ID | Requisito | Procedimento | Resultado esperado | Status |
 | :--- | :--- | :--- | :--- | :--- |
+| TC-32 | RF-04, RF-09 | Abrir o app e tocar AGUA antes do TTS ficar pronto. Repetir e fechar antes da preparacao terminar. | O ultimo pedido fala apos a preparacao; ao fechar, nenhum pedido pendente fala depois. Limite de inicializacao: 10 s, com orientacao no modo cuidador em caso de falha. | [ ] |
+| TC-33 | RF-05 | Acionar DOR e aguardar as tres emissoes. Observar o volume durante a ultima frase. | Cada emissao toca tres pulsos antes da frase. O volume so retorna ao anterior depois da ultima frase ou ao fechar. | [ ] |
+| TC-34 | RF-09 | Zerar o volume de midia e abrir o modo cuidador. Aumentar o volume e voltar das configuracoes. | O painel orienta aumentar o volume de midia e atualiza o estado sem reiniciar o app. | [ ] |
+| TC-35 | RF-04, RF-08 | Importar MP3, M4A/AAC e OGG locais em um cartao da grade e em SIM/NAO. Ouvir a previa e confirmar. | Confirmacao bloqueada ate a previa terminar; mensagem de sucesso; voz preservada ao reabrir o app e ao apagar o arquivo original. | [ ] |
+| TC-36 | RF-04, RF-08 | Tentar arquivo vazio, corrompido, maior que 5 MB ou com mais de 15 s. Cancelar tambem o seletor e a previa. | Mensagem orienta escolher audio valido; a voz salva anteriormente continua associada. | [ ] |
+| TC-37 | RF-04, RF-08 | Editar a frase de um cartao com voz importada; repetir salvando texto identico. Usar depois a acao de voz sintetica. | Texto diferente limpa a gravacao e usa TTS; texto identico preserva a gravacao. A acao de voz sintetica mantem a frase. | [ ] |
+| TC-38 | RF-04, RNF-04 | Navegar no fluxo com TalkBack e fonte ampliada; ouvir a previa, sair do app, voltar e girar o aparelho. | Previa para ao sair; dados do fluxo continuam consistentes; botoes acessiveis, mensagem anunciada e nenhum texto essencial perdido. | [ ] |
 | TC-20 | RF-04, RF-09 | Remover o arquivo de voz de um cartão. Depois remover também o pacote de voz em português do Brasil do TTS. | Com o arquivo ausente, o TTS fala a frase. Sem os dois, o ícone de aviso aparece e o modo cuidador detalha o problema. | [ ] |
 | TC-21 | RNF-01 | Inspecionar o manifesto do APK. Operar os 8 cartões em modo avião. | Nenhuma permissão de internet no manifesto. Todas as funções operam normalmente. | [ ] |
 | TC-22 | RF-01, RF-04 | Reiniciar o aparelho e abrir o app. Acionar um cartão normal e um urgente. | O app abre e fala sem etapas extras. | [ ] |

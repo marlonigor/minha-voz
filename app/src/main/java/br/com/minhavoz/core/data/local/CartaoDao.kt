@@ -66,8 +66,12 @@ interface CartaoDao {
     /**
      * Atualiza especificamente a frase vocal de um cartao existente.
      */
-    @Query("UPDATE cartoes SET frase = :novaFrase WHERE id = :id")
+    @Query("UPDATE cartoes SET arquivo_voz = CASE WHEN frase = :novaFrase THEN arquivo_voz ELSE '' END, frase = :novaFrase WHERE id = :id")
     suspend fun atualizarFrase(id: String, novaFrase: String): Int
+
+    /** Impede vincular uma voz a texto alterado durante a previa. Exemplo: updateVoiceReference(id, frase, ref). */
+    @Query("UPDATE cartoes SET arquivo_voz = :reference WHERE id = :id AND frase = :expectedPhrase")
+    suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Int
 
     /**
      * Remove um cartao personalizado pelo id.

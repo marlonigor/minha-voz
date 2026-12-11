@@ -53,7 +53,8 @@ class FakeCartaoDao : CartaoDao {
 
     override suspend fun atualizarFrase(id: String, novaFrase: String): Int {
         val existente = tabela.value[id] ?: return 0
-        tabela.update { it + (id to existente.copy(frase = novaFrase)) }
+        val voice: String = if (existente.frase == novaFrase) existente.arquivoVoz else ""
+        tabela.update { it + (id to existente.copy(frase = novaFrase, arquivoVoz = voice)) }
         return 1
     }
 
@@ -65,5 +66,12 @@ class FakeCartaoDao : CartaoDao {
 
     override suspend fun contar(): Int {
         return tabela.value.size
+    }
+
+    override suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Int {
+        val current: CartaoEntity = tabela.value[id] ?: return 0
+        if (current.frase != expectedPhrase) return 0
+        tabela.update { it + (id to current.copy(arquivoVoz = reference)) }
+        return 1
     }
 }

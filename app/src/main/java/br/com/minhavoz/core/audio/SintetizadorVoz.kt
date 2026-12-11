@@ -1,6 +1,7 @@
 package br.com.minhavoz.core.audio
 
 import br.com.minhavoz.core.model.NivelUrgencia
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Contrato para sintese de fala nativa como mecanismo de reserva (ADR-003 item 2, RF-04).
@@ -13,10 +14,13 @@ import br.com.minhavoz.core.model.NivelUrgencia
  */
 interface SintetizadorVoz {
 
+    /** Informa prontidao e falhas ao diagnostico. Exemplo: estado.collect para atualizar o aviso. */
+    val estado: StateFlow<SpeechEngineState>
+
     /**
      * Sintetiza o texto falado com os atributos de urgencia correspondentes.
      */
-    fun falar(texto: String, urgencia: NivelUrgencia)
+    fun falar(texto: String, urgencia: NivelUrgencia, onComplete: () -> Unit = {})
 
     /**
      * Interrompe qualquer sintese de fala ativa.

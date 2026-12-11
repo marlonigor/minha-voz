@@ -17,7 +17,12 @@ interface VozGravadaPlayer {
      * Tenta reproduzir o arquivo gravado com os atributos de urgencia correspondentes.
      * Retorna true se a reproducao foi iniciada com sucesso, ou false caso o arquivo nao exista ou falhe.
      */
-    fun reproduzirArquivo(nomeArquivo: String, urgencia: NivelUrgencia): Boolean
+    fun reproduzirArquivo(
+        nomeArquivo: String,
+        urgencia: NivelUrgencia,
+        aoConcluir: () -> Unit = {},
+        aoFalhar: () -> Unit = {}
+    ): Boolean
 
     /**
      * Interrompe qualquer reproducao de arquivo de audio em andamento.

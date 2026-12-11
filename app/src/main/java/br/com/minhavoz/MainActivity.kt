@@ -27,6 +27,11 @@ import br.com.minhavoz.ui.cartoes.GradeCartoesScreen
 import br.com.minhavoz.ui.cartoes.GradeCartoesViewModel
 import br.com.minhavoz.ui.cartoes.GradeCartoesViewModelFactory
 import br.com.minhavoz.ui.feedback.LocalControladorFeedbackTatil
+import br.com.minhavoz.core.audio.recordings.AndroidAudioRecordingProbe
+import br.com.minhavoz.core.audio.recordings.FamilyVoiceImports
+import br.com.minhavoz.core.audio.recordings.LocalVoiceRecordingPaths
+import br.com.minhavoz.core.audio.recordings.LocalVoiceRecordingStore
+import br.com.minhavoz.ui.cuidador.VoiceImportController
 
 /**
  * Ponto de entrada principal do aplicativo MinhaVoz.
@@ -44,7 +49,8 @@ class MainActivity : ComponentActivity() {
         val audioPlayer = criarAudioPlayer(audioFocusController, sintetizador)
         val gerenciadorUrgente = criarGerenciadorUrgente(audioPlayer, audioManager)
         val verificador = br.com.minhavoz.core.audio.AndroidVerificadorRecursosVoz(applicationContext, sintetizador)
-        GradeCartoesViewModelFactory(repository, audioPlayer, gerenciadorUrgente, verificador)
+        GradeCartoesViewModelFactory(repository, audioPlayer, gerenciadorUrgente, verificador,
+            createVoiceImports(repository, audioFocusController))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,12 +68,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume(): Unit {
+        super.onResume()
+        viewModel.refreshSpeechDiagnostics()
+    }
+
+    override fun onStop(): Unit {
+        viewModel.stopFamilyVoicePreview()
+        super.onStop()
+    }
+
     private fun criarAudioPlayer(
         audioFocusController: AudioFocusController,
         sintetizador: AndroidSintetizadorVoz
     ): CartaoAudioPlayer {
         val gravador = AndroidVozGravadaPlayer(applicationContext, audioFocusController)
         return OrquestradorAudioCartao(gravador, sintetizador)
+    }
+
+    private fun createVoiceImports(repository: RoomCartaoRepository, focus: AudioFocusController): VoiceImportController {
+        val paths: LocalVoiceRecordingPaths = LocalVoiceRecordingPaths(noBackupFilesDir, cacheDir)
+        val files: LocalVoiceRecordingStore = LocalVoiceRecordingStore(paths, AndroidAudioRecordingProbe())
+        return VoiceImportController(FamilyVoiceImports(repository, files), AndroidVozGravadaPlayer(applicationContext, focus))
     }
 
     private fun criarGerenciadorUrgente(
