@@ -3,11 +3,14 @@ package br.com.minhavoz.ui.cartoes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,13 +25,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,21 +46,38 @@ import br.com.minhavoz.core.model.Cartao
 import br.com.minhavoz.core.model.NivelUrgencia
 import br.com.minhavoz.ui.feedback.LocalControladorFeedbackTatil
 
+/** Duracao padrao do toque longo exigido pelos cartoes urgentes (RF-02). */
+const val DURACAO_TOQUE_LONGO_PADRAO_MS: Long = 800L
+
+/** Faixa aceita para a duracao do toque longo, ajustavel no modo cuidador (RF-02, RF-08). */
+val FAIXA_DURACAO_TOQUE_LONGO_MS: LongRange = 500L..1500L
+
 /**
  * Componente visual para exibicao e interacao de um cartao com resposta visual e tatil imediata (RF-02, RF-07).
+ *
+ * Cartoes normais ativam ao soltar o dedo dentro do cartao. Cartoes urgentes ativam somente
+ * apos o dedo ficar [duracaoToqueLongoMs] sobre o cartao. A contagem e feita aqui, e nao pelo
+ * tempo de toque longo do sistema (cerca de 400 a 500 ms), para evitar alarme por toque acidental.
  */
 @Composable
 fun CartaoItemView(
     cartao: Cartao,
     onAtivar: (Cartao) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    duracaoToqueLongoMs: Long = DURACAO_TOQUE_LONGO_PADRAO_MS
 ) {
+    val duracaoEfetivaMs: Long = duracaoToqueLongoMs.coerceIn(FAIXA_DURACAO_TOQUE_LONGO_MS)
     val feedbackTatil: ControladorFeedbackTatil = LocalControladorFeedbackTatil.current
     val fundo: Color = parseHexColor(cartao.corFundoHex)
     val textoCor: Color = parseHexColor(cartao.corTextoHex, Color.White)
     val interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
     val isPressed: Boolean by interactionSource.collectIsPressedAsState()
     val isUrgente: Boolean = cartao.urgencia == NivelUrgencia.URGENTE
+    // Estado estavel: a recomposicao durante a pressao (escala, anel) nao reinicia o gesto.
+    val ativacaoUrgente: State<() -> Unit> = rememberUpdatedState {
+        feedbackTatil.vibrarChamadoUrgente()
+        onAtivar(cartao)
+    }
 
     val escala: Float by animateFloatAsState(
         targetValue = if (isPressed) 0.95f else 1f,
@@ -64,7 +87,7 @@ fun CartaoItemView(
 
     val progressoAnimado: Float by animateFloatAsState(
         targetValue = if (isPressed && isUrgente) 1f else 0f,
-        animationSpec = tween(durationMillis = 800, easing = LinearEasing),
+        animationSpec = tween(durationMillis = duracaoEfetivaMs.toInt(), easing = LinearEasing),
         label = "progressoToqueLongo"
     )
 
@@ -83,7 +106,7 @@ fun CartaoItemView(
                 color = textoCor.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(16.dp)
             )
-            .configurarClique(cartao, feedbackTatil, interactionSource, onAtivar)
+            .configurarClique(cartao, duracaoEfetivaMs, feedbackTatil, interactionSource, onAtivar, ativacaoUrgente)
             .padding(10.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -95,30 +118,62 @@ fun CartaoItemView(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.configurarClique(
     cartao: Cartao,
+    duracaoToqueLongoMs: Long,
     feedbackTatil: ControladorFeedbackTatil,
     interactionSource: MutableInteractionSource,
-    onAtivar: (Cartao) -> Unit
+    onAtivar: (Cartao) -> Unit,
+    ativacaoUrgente: State<() -> Unit>
 ): Modifier {
-    val isUrgente: Boolean = cartao.urgencia == NivelUrgencia.URGENTE
-    return this.combinedClickable(
-        interactionSource = interactionSource,
-        indication = null,
-        onClick = {
-            if (!isUrgente) {
+    if (cartao.urgencia != NivelUrgencia.URGENTE) {
+        return this.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = {
                 feedbackTatil.vibrarToqueNormal()
                 onAtivar(cartao)
             }
-        },
-        onLongClick = {
-            if (isUrgente) {
-                feedbackTatil.vibrarChamadoUrgente()
-                onAtivar(cartao)
-            }
-        }
+        )
+    }
+    return this.toqueLongoUrgente(
+        duracaoMs = duracaoToqueLongoMs,
+        interactionSource = interactionSource,
+        onCompletar = ativacaoUrgente
     )
+}
+
+/**
+ * Dispara o valor atual de [onCompletar] quando o dedo permanece [duracaoMs] sobre o elemento.
+ *
+ * Soltar antes do prazo ou arrastar o dedo para fora cancela o gesto sem efeito.
+ * Depois de completar, o restante do gesto e consumido ate o dedo sair da tela.
+ */
+private fun Modifier.toqueLongoUrgente(
+    duracaoMs: Long,
+    interactionSource: MutableInteractionSource,
+    onCompletar: State<() -> Unit>
+): Modifier = this.pointerInput(duracaoMs, interactionSource) {
+    awaitEachGesture {
+        val toque = awaitFirstDown()
+        val pressao = PressInteraction.Press(toque.position)
+        interactionSource.tryEmit(pressao)
+
+        var encerrouAntesDoPrazo = false
+        withTimeoutOrNull(duracaoMs) {
+            waitForUpOrCancellation()
+            encerrouAntesDoPrazo = true
+        }
+
+        if (encerrouAntesDoPrazo) {
+            interactionSource.tryEmit(PressInteraction.Cancel(pressao))
+            return@awaitEachGesture
+        }
+
+        onCompletar.value()
+        waitForUpOrCancellation()?.consume()
+        interactionSource.tryEmit(PressInteraction.Release(pressao))
+    }
 }
 
 @Composable
