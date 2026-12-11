@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Objeto de acesso a dados (DAO) para a tabela de cartoes.
@@ -21,60 +22,66 @@ import androidx.room.Query
 interface CartaoDao {
 
     /**
+     * Observa todos os cartoes ordenados por posicao. O Room reemite a cada escrita na tabela.
+     */
+    @Query("SELECT * FROM cartoes ORDER BY posicao ASC")
+    fun observarTodos(): Flow<List<CartaoEntity>>
+
+    /**
      * Retorna todos os cartoes ordenados pela ordem visual de posicao.
      */
     @Query("SELECT * FROM cartoes ORDER BY posicao ASC")
-    fun obterTodos(): List<CartaoEntity>
+    suspend fun obterTodos(): List<CartaoEntity>
 
     /**
      * Retorna os cartoes que ocupam a grade central da tela.
      */
     @Query("SELECT * FROM cartoes WHERE barra_fixa = 0 ORDER BY posicao ASC")
-    fun obterGrade(): List<CartaoEntity>
+    suspend fun obterGrade(): List<CartaoEntity>
 
     /**
      * Retorna os cartoes da barra fixa inferior (SIM e NAO).
      */
     @Query("SELECT * FROM cartoes WHERE barra_fixa = 1 ORDER BY posicao ASC")
-    fun obterBarraFixa(): List<CartaoEntity>
+    suspend fun obterBarraFixa(): List<CartaoEntity>
 
     /**
      * Busca um cartao pelo identificador unico.
      */
     @Query("SELECT * FROM cartoes WHERE id = :id LIMIT 1")
-    fun obterPorId(id: String): CartaoEntity?
+    suspend fun obterPorId(id: String): CartaoEntity?
 
     /**
      * Insere ou atualiza um cartao no banco.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun inserir(cartao: CartaoEntity)
+    suspend fun inserir(cartao: CartaoEntity)
 
     /**
      * Insere um lote de cartoes, ignorando duplicidades existentes.
      */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun inserirLoteInicial(cartoes: List<CartaoEntity>)
+    suspend fun inserirLoteInicial(cartoes: List<CartaoEntity>)
 
     /**
      * Atualiza especificamente a frase vocal de um cartao existente.
      */
     @Query("UPDATE cartoes SET arquivo_voz = CASE WHEN frase = :novaFrase THEN arquivo_voz ELSE '' END, frase = :novaFrase WHERE id = :id")
-    fun atualizarFrase(id: String, novaFrase: String): Int
+    suspend fun atualizarFrase(id: String, novaFrase: String): Int
 
     /** Impede vincular uma voz a texto alterado durante a previa. Exemplo: updateVoiceReference(id, frase, ref). */
     @Query("UPDATE cartoes SET arquivo_voz = :reference WHERE id = :id AND frase = :expectedPhrase")
-    fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Int
+    suspend fun updateVoiceReference(id: String, expectedPhrase: String, reference: String): Int
 
     /**
      * Remove um cartao personalizado pelo id.
      */
     @Query("DELETE FROM cartoes WHERE id = :id")
-    fun remover(id: String): Int
+    suspend fun remover(id: String): Int
 
     /**
      * Retorna a contagem total de cartoes cadastrados.
      */
     @Query("SELECT COUNT(*) FROM cartoes")
-    fun contar(): Int
+    suspend fun contar(): Int
 }

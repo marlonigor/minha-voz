@@ -2,6 +2,7 @@ package br.com.minhavoz.core.data
 
 import br.com.minhavoz.core.model.Cartao
 import br.com.minhavoz.core.model.NivelUrgencia
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -58,7 +59,7 @@ class JsonCartaoRepositoryTest {
     """.trimIndent()
 
     @Test
-    fun deveCarregarCartoesOrdenadosPorPosicao() {
+    fun deveCarregarCartoesOrdenadosPorPosicao() = runTest {
         val repository: CartaoRepository = JsonCartaoRepository(JsonDataSource { jsonExemplo })
         val cartoes: List<Cartao> = repository.obterTodos()
 
@@ -69,7 +70,7 @@ class JsonCartaoRepositoryTest {
     }
 
     @Test
-    fun deveFiltrarGradeEBarraFixa() {
+    fun deveFiltrarGradeEBarraFixa() = runTest {
         val repository: CartaoRepository = JsonCartaoRepository(JsonDataSource { jsonExemplo })
         val grade: List<Cartao> = repository.obterGrade()
         val barraFixa: List<Cartao> = repository.obterBarraFixa()
@@ -80,7 +81,7 @@ class JsonCartaoRepositoryTest {
     }
 
     @Test
-    fun deveBuscarCartaoPorIdCorretamente() {
+    fun deveBuscarCartaoPorIdCorretamente() = runTest {
         val repository: CartaoRepository = JsonCartaoRepository(JsonDataSource { jsonExemplo })
 
         val agua: Cartao? = repository.obterPorId("agua")
@@ -94,7 +95,7 @@ class JsonCartaoRepositoryTest {
     }
 
     @Test
-    fun deveFalharQuandoJsonEstiverVazio() {
+    fun deveFalharQuandoJsonEstiverVazio() = runTest {
         val repository: CartaoRepository = JsonCartaoRepository(JsonDataSource { "   " })
         try {
             repository.obterTodos()
@@ -105,7 +106,7 @@ class JsonCartaoRepositoryTest {
     }
 
     @Test
-    fun deveValidarArquivoOficialDeAssetsDoMvp() {
+    fun deveValidarArquivoOficialDeAssetsDoMvp() = runTest {
         val arquivoAssets = File("src/main/assets/cartoes.json").takeIf { it.exists() }
             ?: File("app/src/main/assets/cartoes.json")
         assertTrue("Arquivo de assets oficial deve existir", arquivoAssets.exists())

@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -43,7 +44,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun shouldClearRecordingOnlyWhenPhraseActuallyChanges(): Unit {
+    fun shouldClearRecordingOnlyWhenPhraseActuallyChanges() = runBlocking<Unit> {
         dao.inserir(criarEntidadeExemplo("agua", "AGUA", "Quero agua", 1, false))
         assertEquals(1, dao.updateVoiceReference("agua", "Quero agua", "local-voice:test.audio"))
         dao.atualizarFrase("agua", "Quero agua")
@@ -70,7 +71,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveInserirEConsultarCartaoPorId() {
+    fun deveInserirEConsultarCartaoPorId() = runBlocking<Unit> {
         val cartao = criarEntidadeExemplo("agua", "AGUA", "Eu quero agua", 1, false)
         dao.inserir(cartao)
 
@@ -82,7 +83,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveFiltrarGradeEBarraFixaCorretamente() {
+    fun deveFiltrarGradeEBarraFixaCorretamente() = runBlocking<Unit> {
         dao.inserir(criarEntidadeExemplo("agua", "AGUA", "Agua", 1, false))
         dao.inserir(criarEntidadeExemplo("comida", "COMIDA", "Comida", 2, false))
         dao.inserir(criarEntidadeExemplo("sim", "SIM", "Sim", 7, true))
@@ -101,7 +102,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveOrdenarTodosOsCartoesPorPosicaoCrescente() {
+    fun deveOrdenarTodosOsCartoesPorPosicaoCrescente() = runBlocking<Unit> {
         dao.inserir(criarEntidadeExemplo("sim", "SIM", "Sim", 7, true))
         dao.inserir(criarEntidadeExemplo("agua", "AGUA", "Agua", 1, false))
         dao.inserir(criarEntidadeExemplo("comida", "COMIDA", "Comida", 2, false))
@@ -115,7 +116,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveIgnorarDuplicadosNoLoteInicialMasPermitirNovosRegistros() {
+    fun deveIgnorarDuplicadosNoLoteInicialMasPermitirNovosRegistros() = runBlocking<Unit> {
         val original = criarEntidadeExemplo("agua", "AGUA", "Frase personalizada", 1, false)
         dao.inserir(original)
 
@@ -134,7 +135,7 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveAtualizarFraseDeCartaoExistente() {
+    fun deveAtualizarFraseDeCartaoExistente() = runBlocking<Unit> {
         dao.inserir(criarEntidadeExemplo("agua", "AGUA", "Frase antiga", 1, false))
 
         val linhasAfetadas = dao.atualizarFrase("agua", "Frase atualizada pelo cuidador")
@@ -145,13 +146,13 @@ class CartaoDaoIntegrationTest {
     }
 
     @Test
-    fun deveRetornarZeroAoAtualizarFraseDeIdInexistente() {
+    fun deveRetornarZeroAoAtualizarFraseDeIdInexistente() = runBlocking<Unit> {
         val linhasAfetadas = dao.atualizarFrase("id_fantasma", "Nova frase")
         assertEquals(0, linhasAfetadas)
     }
 
     @Test
-    fun deveRemoverCartaoPorId() {
+    fun deveRemoverCartaoPorId() = runBlocking<Unit> {
         dao.inserir(criarEntidadeExemplo("temp", "TEMP", "Temporario", 99, false))
         assertEquals(1, dao.contar())
 
@@ -176,6 +177,16 @@ class CartaoDaoIntegrationTest {
         assertEquals(20, resultados.size)
         assertTrue(resultados.all { it != null })
         assertEquals(20, dao.contar())
+    }
+
+    @Test
+    fun observarTodosDeveEmitirNovaListaAposAtualizarFrase() = runBlocking<Unit> {
+        dao.inserir(criarEntidadeExemplo("agua", "ÁGUA", "Água.", 1, false))
+        assertEquals("Água.", dao.observarTodos().first().single().frase)
+
+        dao.atualizarFrase("agua", "Água gelada.")
+
+        assertEquals("Água gelada.", dao.observarTodos().first().single().frase)
     }
 
     private fun criarEntidadeExemplo(

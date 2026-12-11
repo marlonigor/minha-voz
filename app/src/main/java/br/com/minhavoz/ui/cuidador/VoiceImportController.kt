@@ -150,7 +150,9 @@ class VoiceImportController(
                 else "Nao foi possivel ouvir o audio. Escolha outra gravacao; a voz anterior foi mantida.")
     }
 
-    private fun runChange(scope: CoroutineScope, onChanged: () -> Unit, message: String, change: () -> Unit): Unit {
+    private fun runChange(
+        scope: CoroutineScope, onChanged: () -> Unit, message: String, change: suspend () -> Unit
+    ): Unit {
         val operation: Long = generation
         val pending: PendingCardVoice? = state.value.pending
         previewPlayer.parar()
@@ -168,7 +170,7 @@ class VoiceImportController(
     }
 
     private suspend fun applyChange(
-        operation: Long, pending: PendingCardVoice?, message: String, change: () -> Unit, onChanged: () -> Unit
+        operation: Long, pending: PendingCardVoice?, message: String, change: suspend () -> Unit, onChanged: () -> Unit
     ): Unit {
         withContext(io) { change() }
         if (pending != null) withContext(io) { runCatching { imports.discard(pending) } }

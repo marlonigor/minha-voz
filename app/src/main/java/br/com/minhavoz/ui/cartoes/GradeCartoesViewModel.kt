@@ -9,6 +9,7 @@ import br.com.minhavoz.core.model.Cartao
 import br.com.minhavoz.core.model.NivelUrgencia
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +23,8 @@ import br.com.minhavoz.ui.cuidador.VoiceImportUiState
  * Gerencia o estado e as interacoes de usuario da tela principal de cartoes.
  *
  * Implementa as regras de negocio do MVP:
- * - Carregamento separado da grade (RF-01) e barra fixa.
+ * - Catalogo reativo: observa o repositorio e separa grade (RF-01) e barra fixa
+ *   a cada emissao, sem bloquear a main thread na abertura do app.
  * - Bloqueio temporario de repeticao por 1.5s apos ativacao de cartao (RF-06).
  * - Exibicao e fechamento de cartao em tela cheia (RF-03).
  * - Fechamento automatico de 60s para normais e 5min para urgentes (RF-03).
@@ -60,17 +62,17 @@ class GradeCartoesViewModel(
     /** Interrompe a previa sem perder a selecao. Exemplo: stopFamilyVoicePreview() ao sair do app. */
     fun stopFamilyVoicePreview(): Unit { voiceImports?.stopPreview() }
 
-    /** Confirma e atualiza a grade. Exemplo: confirmFamilyVoice(). */
-    fun confirmFamilyVoice(): Unit { voiceImports?.confirm(viewModelScope, ::carregarCartoes) }
+    /** Confirma a voz. A grade recebe o catalogo novo por observarTodos. Exemplo: confirmFamilyVoice(). */
+    fun confirmFamilyVoice(): Unit { voiceImports?.confirm(viewModelScope) {} }
 
     /** Cancela sem alterar a voz salva. Exemplo: cancelFamilyVoice(). */
     fun cancelFamilyVoice(): Unit { voiceImports?.cancel(viewModelScope) }
 
-    /** Remove a associacao de voz. Exemplo: useSyntheticVoice(). */
-    fun useSyntheticVoice(): Unit { voiceImports?.useSynthetic(viewModelScope, ::carregarCartoes) }
+    /** Remove a associacao de voz. A grade atualiza por observarTodos. Exemplo: useSyntheticVoice(). */
+    fun useSyntheticVoice(): Unit { voiceImports?.useSynthetic(viewModelScope) {} }
 
     init {
-        carregarCartoes()
+        observarCatalogo()
         observeSpeechDiagnostics()
     }
 
@@ -89,25 +91,30 @@ class GradeCartoesViewModel(
     }
 
     /**
-     * Carrega o catalogo de cartoes e executa a checagem de recursos de voz (RF-01, RF-09).
+     * Observa o catalogo de cartoes e reexecuta a checagem de recursos de voz a cada
+     * alteracao (RF-01, RF-09). Uma edicao no modo cuidador chega aqui sozinha.
      */
-    fun carregarCartoes() {
-        try {
-            val grade: List<Cartao> = cartaoRepository.obterGrade()
-            val barraFixa: List<Cartao> = cartaoRepository.obterBarraFixa()
-            val relatorio = verificadorRecursosVoz?.verificar(grade + barraFixa)
-            _uiState.update { estado ->
-                estado.copy(
-                    cartoesGrade = grade,
-                    cartoesBarraFixa = barraFixa,
-                    relatorioIntegridadeVoz = relatorio,
-                    erro = null
-                )
-            }
-        } catch (exception: Exception) {
-            _uiState.update { estado ->
-                estado.copy(erro = "Falha ao carregar catálogo: ${exception.message.orEmpty()}")
-            }
+    private fun observarCatalogo() {
+        viewModelScope.launch {
+            cartaoRepository.observarTodos()
+                .catch { exception ->
+                    _uiState.update { estado ->
+                        estado.copy(erro = "Falha ao carregar catálogo: ${exception.message.orEmpty()}")
+                    }
+                }
+                .collect { todos ->
+                    val grade: List<Cartao> = todos.filter { !it.barraFixa }
+                    val barraFixa: List<Cartao> = todos.filter { it.barraFixa }
+                    val relatorio = verificadorRecursosVoz?.verificar(grade + barraFixa)
+                    _uiState.update { estado ->
+                        estado.copy(
+                            cartoesGrade = grade,
+                            cartoesBarraFixa = barraFixa,
+                            relatorioIntegridadeVoz = relatorio,
+                            erro = null
+                        )
+                    }
+                }
         }
     }
 
@@ -142,19 +149,27 @@ class GradeCartoesViewModel(
     }
 
     /**
-     * Atualiza a frase personalizada do cartao persistida no Room e recarrega os dados (RF-08).
+     * Persiste a frase personalizada do cartao no Room em segundo plano (RF-08).
+     *
+     * Retorna false quando a entrada e invalida e true quando o pedido foi aceito.
+     * A grade atualiza sozinha quando o Room emite o catalogo novo.
      */
     fun atualizarFraseCartao(id: String, novaFrase: String): Boolean {
         if (id.isBlank() || novaFrase.isBlank()) {
             return false
         }
-        val oldReference: String = cartaoRepository.obterPorId(id)?.arquivoVoz.orEmpty()
-        val sucesso: Boolean = cartaoRepository.atualizarFrase(id, novaFrase)
-        if (sucesso) {
-            carregarCartoes()
-            voiceImports?.discardUnused(oldReference, viewModelScope)
+        viewModelScope.launch {
+            try {
+                val oldReference: String = cartaoRepository.obterPorId(id)?.arquivoVoz.orEmpty()
+                val sucesso: Boolean = cartaoRepository.atualizarFrase(id, novaFrase)
+                if (sucesso) voiceImports?.discardUnused(oldReference, viewModelScope)
+            } catch (exception: Exception) {
+                _uiState.update { estado ->
+                    estado.copy(erro = "Falha ao salvar frase: ${exception.message.orEmpty()}")
+                }
+            }
         }
-        return sucesso
+        return true
     }
 
     /**

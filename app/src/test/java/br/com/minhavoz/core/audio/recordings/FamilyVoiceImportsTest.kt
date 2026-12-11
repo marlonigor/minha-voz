@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.IOException
 
@@ -15,7 +16,7 @@ class FamilyVoiceImportsTest {
     private val imports: FamilyVoiceImports = FamilyVoiceImports(cards, files)
 
     @Test
-    fun shouldLeaveSavedRecordingUntouchedUntilConfirmation(): Unit {
+    fun shouldLeaveSavedRecordingUntouchedUntilConfirmation(): Unit = runTest {
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         assertEquals("local-voice:previous.audio", cards.obterPorId("agua")?.arquivoVoz)
         imports.confirm(pending)
@@ -25,7 +26,7 @@ class FamilyVoiceImportsTest {
     }
 
     @Test
-    fun shouldPreserveSavedRecordingWhenImportFailsOrIsCancelled(): Unit {
+    fun shouldPreserveSavedRecordingWhenImportFailsOrIsCancelled(): Unit = runTest {
         files.failStage = true
         assertThrows(IOException::class.java) { imports.prepare("agua", FakeRecordingSource()) }
         files.failStage = false
@@ -36,7 +37,7 @@ class FamilyVoiceImportsTest {
     }
 
     @Test
-    fun shouldRejectStalePhraseWithoutInstallingRecording(): Unit {
+    fun shouldRejectStalePhraseWithoutInstallingRecording(): Unit = runTest {
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         cards.atualizarFrase("agua", "Outra frase.")
         assertThrows(IOException::class.java) { imports.confirm(pending) }
@@ -45,7 +46,7 @@ class FamilyVoiceImportsTest {
     }
 
     @Test
-    fun shouldRollBackPromotedCopyWhenDatabaseWriteFails(): Unit {
+    fun shouldRollBackPromotedCopyWhenDatabaseWriteFails(): Unit = runTest {
         val pending: PendingCardVoice = imports.prepare("agua", FakeRecordingSource())
         cards.failVoiceUpdate = true
         assertThrows(IllegalStateException::class.java) { imports.confirm(pending) }
@@ -55,7 +56,7 @@ class FamilyVoiceImportsTest {
     }
 
     @Test
-    fun shouldReturnToSyntheticWithoutChangingPhrase(): Unit {
+    fun shouldReturnToSyntheticWithoutChangingPhrase(): Unit = runTest {
         imports.useSyntheticVoice("agua")
         assertEquals("", cards.obterPorId("agua")?.arquivoVoz)
         assertEquals("Quero agua.", cards.obterPorId("agua")?.frase)
@@ -63,7 +64,7 @@ class FamilyVoiceImportsTest {
     }
 
     @Test
-    fun shouldSupportEveryExistingCardAndNeverDeleteSharedVoice(): Unit {
+    fun shouldSupportEveryExistingCardAndNeverDeleteSharedVoice(): Unit = runTest {
         val ids: List<String> = listOf("agua", "comida", "remedio", "banheiro", "dor", "ajuda", "sim", "nao")
         cards.definirCartoes(ids.map { recordingTestCard(it) })
         imports.useSyntheticVoice("agua")
